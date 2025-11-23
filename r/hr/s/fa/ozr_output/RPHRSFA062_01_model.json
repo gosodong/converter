@@ -1,0 +1,825 @@
+{
+  "report": {
+    "VERSION": "2.5",
+    "BuildNo": "2.502.1503.2001"
+  },
+  "page": {
+    "dwidth": "595.2755905511812",
+    "dheight": "841.8897637795277",
+    "dtopmargin": "28.34645669291339",
+    "dbottommargin": "28.34645669291339",
+    "dleftmargin": "28.34645669291339",
+    "drightmargin": "28.34645669291339"
+  },
+  "args": [
+    {
+      "name": "pymntDe",
+      "type": "String",
+      "value": "20190901"
+    },
+    {
+      "name": "pymntDe_e",
+      "type": "String",
+      "value": "20190923"
+    },
+    {
+      "name": "BOTTOM_ARG1",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "BOTTOM_ARG2",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "schIncomeSeCode",
+      "type": "String",
+      "value": "NHRC0004N99998"
+    },
+    {
+      "name": "thsprNm",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "salaryInsttCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "pymntYm",
+      "type": "String",
+      "value": "201909"
+    },
+    {
+      "name": "registDeptCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "rgstrNo",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "usrspNo",
+      "type": "String",
+      "value": "5303"
+    },
+    {
+      "name": "sysMenuNo",
+      "type": "String",
+      "value": "HRSFAA000108"
+    }
+  ],
+  "dbinfos": [
+    {
+      "id": "999pool2",
+      "vendor": "ORACLE",
+      "dbcharset": "KSC5601",
+      "datasource": "jdbc/999pool"
+    }
+  ],
+  "sqlinfos": [
+    {
+      "id": "SQL1",
+      "type": "db",
+      "dbid": "999pool2",
+      "textflag": "true",
+      "sql": "/* 기타소득계좌입금생성 */\nSELECT PYMNT_YM\n     , THSPR_MANAGE_NO\n     , THSPR_NM\n     , BANK_CODE\n     , BANK_NM\n     , RCPMNY_ACNO\n     , REAL_PYMNT_AMT\n  FROM (\nSELECT A.PYMNT_YM \t /* 지급년월 */\n     , A.THSPR_MANAGE_NO /* 소득자관리번호 */\n     , B.THSPR_NM \t /* 성명 */\n     , (SELECT CODE_CNTC_INSTT_DETAIL_CODE \n         FROM TB_CMAB102_C E \n        WHERE E.DTLCM_CODE = B.BANK_CODE\n       ) AS BANK_CODE /* 은행코드 */ \n     , CMMN_ADM.FN_CMAB_DTLCM_CODE_NM(B.BANK_CODE, 'ko', 'N') AS BANK_NM /* 은행명 */\n     , REPLACE(DAMO.DECRYPT_VAR_B64('ACNO', B.RCPMNY_ACNO, 'CMMN_ADM||TB_SLEA002||RCPMNY_ACNO'), '-', '') AS RCPMNY_ACNO /* 입금계좌번호 */\n     , SUM(A.REAL_PYMNT_AMT) AS REAL_PYMNT_AMT /* 지급총액 */\n  FROM TB_SLEA003 A /* 기타소득지급 */\n     , TB_SLEA002 B /* 사업및기타소득대상자 */\n WHERE 1 = 1\n   AND B.THSPR_MANAGE_NO = A.THSPR_MANAGE_NO /* 소득자관리번호 */\t\t     \n   AND A.INCOME_SE_CODE  = :schIncomeSeCode\n   AND A.PYMNT_YM || A.PYMNT_DD BETWEEN :pymntDe AND :pymntDe_e /* 지급일자 */\n-- AND A.PYMNT_YM = :pymntYm /* 지급연월 */\n   AND A.THSPR_MANAGE_NO   = DECODE(:thsprNm\t    , '', A.THSPR_MANAGE_NO  , :thsprNm) \t /* 관리번호 */\n   AND A.SALARY_INSTT_CODE = DECODE(:salaryInsttCode, '', A.SALARY_INSTT_CODE, :salaryInsttCode) /* 급여기관코드 */\n   AND A.REGIST_DEPT_CODE  = DECODE(:registDeptCode , '', A.REGIST_DEPT_CODE , :registDeptCode)  /* 등록부서코드 */\n   AND A.RGSTR_SKLSTF_NO   = DECODE(:rgstrNo\t    , '', A.RGSTR_SKLSTF_NO  , :rgstrNo) \t /* 등록자 */\n   AND A.REGIST_DEPT_CODE IN (\n\t\t\t\tSELECT DISTINCT DEPT_CODE\n\t\t\t\t  FROM VW_CMAA009_01\n\t\t\t\t WHERE USRSP_NO    = :usrspNo\n\t\t\t\t   AND SYS_MENU_NO = :sysMenuNo\n\t\t   \t     )\nGROUP BY A.PYMNT_YM, A.THSPR_MANAGE_NO, B.THSPR_NM, B.BANK_CODE, REPLACE(DAMO.DECRYPT_VAR_B64('ACNO', B.RCPMNY_ACNO, 'CMMN_ADM||TB_SLEA002||RCPMNY_ACNO'), '-', '')\n       )\nORDER BY THSPR_NM, BANK_NM",
+      "columns": [
+        {
+          "index": "1",
+          "name": "PYMNT_YM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "2",
+          "name": "THSPR_MANAGE_NO",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "3",
+          "name": "THSPR_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "4",
+          "name": "BANK_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "5",
+          "name": "BANK_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "6",
+          "name": "RCPMNY_ACNO",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "7",
+          "name": "REAL_PYMNT_AMT",
+          "type": "NUMBER",
+          "comment": ""
+        }
+      ]
+    }
+  ],
+  "fonts": [
+    {
+      "name": "돋움",
+      "size": "8",
+      "style": "0"
+    },
+    {
+      "name": "HY견고딕",
+      "size": "16",
+      "style": "1"
+    },
+    {
+      "name": "돋움",
+      "size": "10",
+      "style": "0"
+    }
+  ],
+  "borders": [
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B"
+      }
+    },
+    {
+      "L": {
+        "id": "L",
+        "type": "0"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T",
+        "type": "0"
+      },
+      "R": {
+        "id": "R",
+        "type": "0"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    }
+  ],
+  "bands": [
+    {
+      "id": "PH",
+      "title": "PRINT HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "MP",
+      "title": "MASTER PAGE",
+      "groupid": "",
+      "top": "0",
+      "height": "785",
+      "expandable": "true",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP11",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "745",
+          "rwidth": "538",
+          "rheight": "40",
+          "ly": "745",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL114",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "200",
+              "y2": "20",
+              "font": "0",
+              "border": "0",
+              "value": "'00000-00000보 16.03.14 승인'",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "200.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL115",
+              "type": "CELL",
+              "x1": "200",
+              "y1": "0",
+              "x2": "338",
+              "y2": "20",
+              "font": "0",
+              "border": "0",
+              "exprs": [],
+              "left": "200.0",
+              "top": "0.0",
+              "width": "138.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL116",
+              "type": "CELL",
+              "x1": "338",
+              "y1": "0",
+              "x2": "538",
+              "y2": "20",
+              "font": "0",
+              "halign": "2",
+              "border": "0",
+              "value": "'210mm × 297mm(일반용지 60g/㎡(재활용품))'",
+              "exprs": [],
+              "left": "338.0",
+              "top": "0.0",
+              "width": "200.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL117",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "20",
+              "x2": "200",
+              "y2": "40",
+              "font": "0",
+              "colname": ":[A]BOTTOM_ARG1 + ' ' + format('D',today(),'YYYY년MM월DD일 HH24시MI분SS초')",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":[A]BOTTOM_ARG1 + ' ' + format('D',today(),'YYYY년MM월DD일 HH24시MI분SS초')"
+                }
+              ],
+              "left": "0.0",
+              "top": "20.0",
+              "width": "200.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL118",
+              "type": "CELL",
+              "x1": "200",
+              "y1": "20",
+              "x2": "338",
+              "y2": "40",
+              "font": "0",
+              "halign": "1",
+              "colname": "'- ' + page() + ' -'",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'- ' + page() + ' -'"
+                }
+              ],
+              "left": "200.0",
+              "top": "20.0",
+              "width": "138.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL119",
+              "type": "CELL",
+              "x1": "338",
+              "y1": "20",
+              "x2": "538",
+              "y2": "40",
+              "font": "0",
+              "halign": "2",
+              "colname": ":[A]BOTTOM_ARG2",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":[A]BOTTOM_ARG2"
+                }
+              ],
+              "left": "338.0",
+              "top": "20.0",
+              "width": "200.0",
+              "height": "20.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GH1",
+      "title": "GROUP_A HEADER ",
+      "groupid": "GROUP_A",
+      "top": "0",
+      "height": "105",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP18",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "0",
+          "rwidth": "538",
+          "rheight": "105",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL144",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "538",
+              "y2": "85",
+              "font": "1",
+              "halign": "1",
+              "colname": "substr(:[A]pymntDe, 0, 4) + '년 ' + substr(:[A]pymntDe, 4, 6) + '월 기타소득 계좌입금의뢰서'",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "substr(:[A]pymntDe, 0, 4) + '년 ' + substr(:[A]pymntDe, 4, 6) + '월 기타소득 계좌입금의뢰서'"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "538.0",
+              "height": "85.0"
+            },
+            {
+              "id": "CELL145",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "85",
+              "x2": "538",
+              "y2": "105",
+              "font": "2",
+              "halign": "2",
+              "colname": "format('D', today(), 'YYYY/MM/DD')",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "format('D', today(), 'YYYY/MM/DD')"
+                }
+              ],
+              "left": "0.0",
+              "top": "85.0",
+              "width": "538.0",
+              "height": "20.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "105",
+      "height": "20",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP19",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "105",
+          "rwidth": "538",
+          "rheight": "20",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL147",
+              "type": "CELL",
+              "x1": "111",
+              "y1": "0",
+              "x2": "178",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "성명(상호)",
+              "exprs": [],
+              "left": "111.0",
+              "top": "0.0",
+              "width": "67.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL148",
+              "type": "CELL",
+              "x1": "178",
+              "y1": "0",
+              "x2": "267",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "은행코드",
+              "exprs": [],
+              "left": "178.0",
+              "top": "0.0",
+              "width": "89.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL149",
+              "type": "CELL",
+              "x1": "267",
+              "y1": "0",
+              "x2": "356",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "은행명",
+              "exprs": [],
+              "left": "267.0",
+              "top": "0.0",
+              "width": "89.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL150",
+              "type": "CELL",
+              "x1": "356",
+              "y1": "0",
+              "x2": "445",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "계좌번호",
+              "exprs": [],
+              "left": "356.0",
+              "top": "0.0",
+              "width": "89.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL151",
+              "type": "CELL",
+              "x1": "445",
+              "y1": "0",
+              "x2": "538",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "지급액",
+              "exprs": [],
+              "left": "445.0",
+              "top": "0.0",
+              "width": "93.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL160",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "40",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "순번",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "40.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL161",
+              "type": "CELL",
+              "x1": "40",
+              "y1": "0",
+              "x2": "111",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "관리번호",
+              "exprs": [],
+              "left": "40.0",
+              "top": "0.0",
+              "width": "71.0",
+              "height": "20.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "125",
+      "height": "20",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP21",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "125",
+          "rwidth": "538",
+          "rheight": "20",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL153",
+              "type": "CELL",
+              "x1": "111",
+              "y1": "0",
+              "x2": "178",
+              "y2": "20",
+              "font": "0",
+              "halign": "1",
+              "colname": ":THSPR_NM",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":THSPR_NM"
+                }
+              ],
+              "left": "111.0",
+              "top": "0.0",
+              "width": "67.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL154",
+              "type": "CELL",
+              "x1": "178",
+              "y1": "0",
+              "x2": "267",
+              "y2": "20",
+              "font": "0",
+              "halign": "1",
+              "colname": ":BANK_CODE",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":BANK_CODE"
+                }
+              ],
+              "left": "178.0",
+              "top": "0.0",
+              "width": "89.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL155",
+              "type": "CELL",
+              "x1": "267",
+              "y1": "0",
+              "x2": "356",
+              "y2": "20",
+              "font": "0",
+              "halign": "1",
+              "colname": ":BANK_NM",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":BANK_NM"
+                }
+              ],
+              "left": "267.0",
+              "top": "0.0",
+              "width": "89.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL156",
+              "type": "CELL",
+              "x1": "356",
+              "y1": "0",
+              "x2": "445",
+              "y2": "20",
+              "font": "0",
+              "halign": "1",
+              "colname": ":RCPMNY_ACNO",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":RCPMNY_ACNO"
+                }
+              ],
+              "left": "356.0",
+              "top": "0.0",
+              "width": "89.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL157",
+              "type": "CELL",
+              "x1": "445",
+              "y1": "0",
+              "x2": "538",
+              "y2": "20",
+              "font": "0",
+              "halign": "2",
+              "colname": ":REAL_PYMNT_AMT",
+              "coltype": "NUMBER",
+              "format": "#,##0",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":REAL_PYMNT_AMT"
+                }
+              ],
+              "left": "445.0",
+              "top": "0.0",
+              "width": "93.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL162",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "40",
+              "y2": "20",
+              "font": "0",
+              "halign": "1",
+              "colname": "count(:THSPR_MANAGE_NO)",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "count(:THSPR_MANAGE_NO)"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "40.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL163",
+              "type": "CELL",
+              "x1": "40",
+              "y1": "0",
+              "x2": "111",
+              "y2": "20",
+              "font": "0",
+              "halign": "1",
+              "colname": ":THSPR_MANAGE_NO",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":THSPR_MANAGE_NO"
+                }
+              ],
+              "left": "40.0",
+              "top": "0.0",
+              "width": "71.0",
+              "height": "20.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GF1",
+      "title": "GROUP_A FOOTER ",
+      "groupid": "GROUP_A",
+      "top": "145",
+      "height": "20",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP22",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "145",
+          "rwidth": "538",
+          "rheight": "20",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL158",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "445",
+              "y2": "20",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "value": "계",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "445.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL159",
+              "type": "CELL",
+              "x1": "445",
+              "y1": "0",
+              "x2": "538",
+              "y2": "20",
+              "font": "0",
+              "halign": "2",
+              "colname": "sum(:REAL_PYMNT_AMT)",
+              "coltype": "NUMBER",
+              "format": "#,##0",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "sum(:REAL_PYMNT_AMT)"
+                }
+              ],
+              "left": "445.0",
+              "top": "0.0",
+              "width": "93.0",
+              "height": "20.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PT",
+      "title": "PRINT FOOTER",
+      "groupid": "",
+      "top": "785",
+      "height": "0",
+      "items": [],
+      "tables": []
+    }
+  ],
+  "components": [],
+  "general": {
+    "fontrevision": "true",
+    "fontrevisionfalseheight": "false",
+    "oscharset": "KSC5601",
+    "cellseq": "163",
+    "textseq": "2",
+    "columnseq": "9",
+    "usercolumnseq": "4",
+    "compseq": "22"
+  }
+}

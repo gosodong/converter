@@ -1,0 +1,1471 @@
+{
+  "report": {
+    "VERSION": "2.5",
+    "BuildNo": "2.502.1503.2001"
+  },
+  "page": {
+    "dwidth": "595.2755905511812",
+    "dheight": "841.8897637795277",
+    "dtopmargin": "28.34645669291339",
+    "dbottommargin": "28.34645669291339",
+    "dleftmargin": "28.34645669291339",
+    "drightmargin": "28.34645669291339"
+  },
+  "args": [
+    {
+      "name": "emplmnReqstNo",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "sklstfSeCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "emplmnCode",
+      "type": "String",
+      "value": "'NHRB0120N00010'"
+    },
+    {
+      "name": "adminYn",
+      "type": "String",
+      "value": "'N'"
+    }
+  ],
+  "dbinfos": [
+    {
+      "id": "104pool",
+      "vendor": "ORACLE",
+      "dbcharset": "KSC5601",
+      "datasource": "jdbc/demo"
+    }
+  ],
+  "sqlinfos": [
+    {
+      "id": "SQL01",
+      "type": "db",
+      "dbid": "104pool",
+      "textflag": "true",
+      "sql": "SELECT EMPLMN_REQST_NO                                                                                                                                          /* 임용신청번호*/\n     , SKLSTF_NO                                                                                                                                                /* 교직원번호 */\n     , CASE WHEN SKLSTF_NM IS NOT NULL THEN CASE WHEN ADMIN_YN = 'N' THEN REPLACE(SKLSTF_NM, SUBSTR(SKLSTF_NM, 2, 1), '*')\n                                                 ELSE SKLSTF_NM END\n            ELSE SKLSTF_NM\n       END AS SKLSTF_NM                                                                                                                                         /* 교직원명 */\n     , CASE WHEN INDVDL_RRNO IS NOT NULL THEN CASE WHEN ADMIN_YN ='N' THEN RPAD(SUBSTR(INDVDL_RRNO,0,6) || '-' || SUBSTR(INDVDL_RRNO,7,1), 14, '*')\n                                                   ELSE SUBSTR(INDVDL_RRNO,0,6) || '-' || SUBSTR(INDVDL_RRNO,7,7) END\n            ELSE INDVDL_RRNO\n       END AS INDVDL_RRNO                                                                                                                                       /* 주민등록번호 */\n     , EMPLMN_CODE                                                                                                                                              /* 임용코드 */\n     , EMPLMN_DETAIL_CODE                                                                                                                                       /* 임용세부코드 */\n     , SKLSTF_SE_CODE                                                                                                                                           /* 교직원구분코드 */\n     , EMPLMN_BEGIN_DE                                                                                                                                          /* 임용시작일자 */\n     , EMPLMN_END_DE                                                                                                                                            /* 임용종료일자 */\n     , EMPLMN_WORK_YRCO                                                                                                                                         /* 임용기간년수 */\n     , CAMPUS_SE_CODE                                                                                                                                           /* 캠퍼스구분코드 */\n     , CAMPUS_NM                                                                                                                                                /* 대학교명 */\n     , PSITN_DEPT_CODE                                                                                                                                          /* 소속부서코드 */\n     , DEPT_NM                                                                                                                                                  /* 소속부서명 */\n     , UPPER_DEPT_NM                                                                                                                                            /* 상위부서명 */\n     , EMPLMN_DEPT_CODE                                                                                                                                         /* 임용부서코드 */\n     , ZIP                                                                                                                                                      /* 통합주소우편번호(현주소) */\n     , BADR                                                                                                                                                     /* 통합기본주소(현주소) */\n     , CASE WHEN ADMIN_YN = 'N' THEN LPAD(' ', LENGTH(DADR) + 1, '*')                                                                                           \n            ELSE DADR                                                                                                                                           \n       END AS DADR                                                                                                                                              /* 통합상세주소(현주소) */\n  FROM ( SELECT A.EMPLMN_REQST_NO                                                                                                                               /* 임용신청번호*/\n              , A.SKLSTF_NO                                                                                                                                     /* 교직원번호 */\n              , (SELECT SKLSTF_NM FROM TB_HRBM010 WHERE A.SKLSTF_NO = SKLSTF_NO) AS SKLSTF_NM                                                                   /* 교직원명 */\n              , DAMO.DECRYPT_VAR_B64 ('RRNO', X.INDVDL_RRNO, 'HRSA_ADM||TB_HRBM010||INDVDL_RRNO') AS INDVDL_RRNO\n              , A.EMPLMN_CODE                                                                                                                                   /* 임용코드 */\n              , A.EMPLMN_DETAIL_CODE                                                                                                                            /* 임용세부코드 */\n              , A.SKLSTF_SE_CODE                                                                                                                                /* 교직원구분코드 */\n              , DECODE(A.EMPLMN_BEGIN_DE,'99991231',NULL,TO_CHAR(TO_DATE(A.EMPLMN_BEGIN_DE, 'YYYYMMDD.'), 'YYYYMMDD')) AS EMPLMN_BEGIN_DE                       /* 임용시작일자 */\n              , A.EMPLMN_END_DE                                                                                                                                 /* 임용종료일자 */\n              , TRUNC(MONTHS_BETWEEN(TO_DATE(A.EMPLMN_END_DE,'YYYYMMDD'), TO_DATE(A.EMPLMN_BEGIN_DE,'YYYYMMDD'))/12 ,0) EMPLMN_WORK_YRCO                        /* 임용기간년수 */\n              , X.CAMPUS_SE_CODE                                                                                                                                /* 캠퍼스구분코드 */\n              , SUBSTR(Y.DTLCM_CODE_NM, 1, INSTR(Y.DTLCM_CODE_NM, ' ')) AS CAMPUS_NM                                                                            /* 대학교명 */\n              , A.PSITN_DEPT_CODE                                                                                                                               /* 소속부서코드 */\n              , (SELECT DEPT_NM FROM TB_HRBM001_C WHERE A.PSITN_DEPT_CODE = DEPT_CODE)    AS DEPT_NM                                                            /* 소속부서명 */\n              , (SELECT DEPT_NM FROM TB_HRBM001_C WHERE D.UPPER_DEPT_CODE = DEPT_CODE)    AS UPPER_DEPT_NM                                                      /* 상위부서명 */\n              , A.EMPLMN_DEPT_CODE                                                                                                                              /* 임용부서코드 */\n              , FN_HRAT_UNADR_OUTPT(C.UNADR_NO, 'NCMA0051N00010', 'ZIP', 'ko') AS ZIP                                                                           /* 통합주소우편번호(현주소) */\n              , FN_HRAT_UNADR_OUTPT(C.UNADR_NO, 'NCMA0051N00010', 'BADR', 'ko') AS BADR                                                                         /* 통합기본주소(현주소) */\n              , FN_HRAT_UNADR_OUTPT(C.UNADR_NO, 'NCMA0051N00010', 'DADR', 'ko') AS DADR                                                                         /* 통합상세주소(현주소) */ \n              , :adminYn AS ADMIN_YN\n         FROM ( SELECT A.EMPLMN_REQST_NO\n                     , A.SKLSTF_NO\n                     , A.EMPLMN_CODE\n                     , A.EMPLMN_DETAIL_CODE\n                     , A.SKLSTF_SE_CODE\n                     , A.EMPLMN_BEGIN_DE\n                     , A.EMPLMN_END_DE\n                     , A.PSITN_DEPT_CODE\n                     , A.EMPLMN_DEPT_CODE\n                     , ROW_NUMBER()OVER(PARTITION BY A.SKLSTF_NO , A.EMPLMN_CODE  ORDER BY EMPLMN_DE DESC ,EMPLMN_REQST_NO DESC) SEQ\n                  FROM TB_HRAP020 A\n              ) A    /* 임용대상자 */\n             , TB_HRBM020 C          /* 개인신상사항 */\n             , TB_HRBM001_C D        /* 인사부서코드 */\n             , TB_HRBM010 X          /* 인사기본 */\n             , TB_CMAB102_C Y        /* 공통세부코드 */\n         WHERE A.SKLSTF_NO         = C.SKLSTF_NO(+)\n           AND A.SKLSTF_NO         = X.SKLSTF_NO\n           AND X.HR_UNIT_SE_CODE   = 'NHRB0114N00010'     /* 인사단위구분코드 */\n           AND A.SEQ               = 1\n           AND A.EMPLMN_CODE       = :emplmnCode          /* 임용코드 */\n           AND A.SKLSTF_SE_CODE    = :sklstfSeCode        /* 교직원구분코드 */\n           AND X.CAMPUS_SE_CODE    = Y.DTLCM_CODE(+)      /* 캠퍼스구분코드 */\n           AND A.PSITN_DEPT_CODE   = D.DEPT_CODE(+)\n           --IN\n)",
+      "columns": [
+        {
+          "index": "1",
+          "name": "EMPLMN_REQST_NO",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "2",
+          "name": "SKLSTF_NO",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "3",
+          "name": "SKLSTF_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "4",
+          "name": "INDVDL_RRNO",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "5",
+          "name": "EMPLMN_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "6",
+          "name": "EMPLMN_DETAIL_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "7",
+          "name": "SKLSTF_SE_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "8",
+          "name": "EMPLMN_BEGIN_DE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "9",
+          "name": "EMPLMN_END_DE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "10",
+          "name": "EMPLMN_WORK_YRCO",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "11",
+          "name": "CAMPUS_SE_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "12",
+          "name": "CAMPUS_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "13",
+          "name": "PSITN_DEPT_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "14",
+          "name": "DEPT_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "15",
+          "name": "UPPER_DEPT_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "16",
+          "name": "EMPLMN_DEPT_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "17",
+          "name": "ZIP",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "18",
+          "name": "BADR",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "19",
+          "name": "DADR",
+          "type": "VARCHAR2",
+          "comment": ""
+        }
+      ]
+    }
+  ],
+  "fonts": [
+    {
+      "name": "돋움",
+      "size": "8",
+      "style": "0"
+    },
+    {
+      "name": "돋움",
+      "size": "8",
+      "style": "1"
+    },
+    {
+      "name": "돋움",
+      "size": "10",
+      "style": "0"
+    },
+    {
+      "name": "HY견고딕",
+      "size": "16",
+      "style": "1"
+    },
+    {
+      "name": "돋움",
+      "size": "12",
+      "style": "0"
+    },
+    {
+      "name": "돋움",
+      "size": "12",
+      "style": "1"
+    }
+  ],
+  "borders": [
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B"
+      }
+    },
+    {
+      "L": {
+        "id": "L",
+        "type": "0"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T",
+        "type": "0"
+      },
+      "R": {
+        "id": "R",
+        "type": "0"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    },
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    }
+  ],
+  "bands": [
+    {
+      "id": "PH",
+      "title": "PRINT HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "MP",
+      "title": "MASTER PAGE",
+      "groupid": "",
+      "top": "0",
+      "height": "785",
+      "items": [
+        {
+          "id": "USERCOLUMN6",
+          "type": "USERCOLUMN",
+          "x1": "0",
+          "y1": "755",
+          "x2": "219",
+          "y2": "770",
+          "font": "0",
+          "colname": "'00000-00000보 16.03.14 승인'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "'00000-00000보 16.03.14 승인'"
+            }
+          ],
+          "left": "0.0",
+          "top": "755.0",
+          "width": "219.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN7",
+          "type": "USERCOLUMN",
+          "x1": "0",
+          "y1": "770",
+          "x2": "219",
+          "y2": "785",
+          "font": "0",
+          "colname": ":[A]BOTTOM_ARG1 + ' ' + format('D',today(),'YYYY년MM월DD일 HH24시MI분SS초')",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":[A]BOTTOM_ARG1 + ' ' + format('D',today(),'YYYY년MM월DD일 HH24시MI분SS초')"
+            }
+          ],
+          "left": "0.0",
+          "top": "770.0",
+          "width": "219.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN8",
+          "type": "USERCOLUMN",
+          "x1": "219",
+          "y1": "770",
+          "x2": "319",
+          "y2": "785",
+          "font": "1",
+          "halign": "1",
+          "colname": "'- ' + page() + ' -'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "5",
+              "expr": "if(totalpage() = 1, false, true)"
+            },
+            {
+              "prop": "0",
+              "expr": "'- ' + page() + ' -'"
+            }
+          ],
+          "left": "219.0",
+          "top": "770.0",
+          "width": "100.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN9",
+          "type": "USERCOLUMN",
+          "x1": "319",
+          "y1": "755",
+          "x2": "538",
+          "y2": "770",
+          "font": "0",
+          "halign": "2",
+          "colname": "'210mm × 297mm(일반용지 60g/㎡(재활용품))'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "'210mm × 297mm(일반용지 60g/㎡(재활용품))'"
+            }
+          ],
+          "left": "319.0",
+          "top": "755.0",
+          "width": "219.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN10",
+          "type": "USERCOLUMN",
+          "x1": "319",
+          "y1": "770",
+          "x2": "538",
+          "y2": "785",
+          "font": "0",
+          "halign": "2",
+          "colname": ":[A]BOTTOM_ARG2",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":[A]BOTTOM_ARG2"
+            }
+          ],
+          "left": "319.0",
+          "top": "770.0",
+          "width": "219.0",
+          "height": "15.0"
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "0",
+      "height": "755",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP3",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "0",
+          "rwidth": "538",
+          "rheight": "755",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL2",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "538",
+              "y2": "15",
+              "font": "2",
+              "border": "0",
+              "value": "(별지서식)",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "538.0",
+              "height": "15.0"
+            },
+            {
+              "id": "CELL3",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "15",
+              "x2": "538",
+              "y2": "64",
+              "font": "3",
+              "halign": "1",
+              "border": "0",
+              "value": "전임교원임용계약서",
+              "exprs": [],
+              "left": "0.0",
+              "top": "15.0",
+              "width": "538.0",
+              "height": "49.0"
+            },
+            {
+              "id": "CELL4",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "64",
+              "x2": "538",
+              "y2": "101",
+              "font": "4",
+              "colname": ":CAMPUS_NM +' 총장과 ' + :CAMPUS_NM + ' 전임교원으로 계약될 자 사이에 다음과 같은 임용계약을 체결한다. '",
+              "leftmargin": "10",
+              "linespace": "5",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":CAMPUS_NM +' 총장과 ' + :CAMPUS_NM + ' 전임교원으로 계약될 자 사이에 다음과 같은 임용계약을 체결한다. '"
+                }
+              ],
+              "left": "0.0",
+              "top": "64.0",
+              "width": "538.0",
+              "height": "37.0"
+            },
+            {
+              "id": "CELL6",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "101",
+              "x2": "538",
+              "y2": "155",
+              "font": "4",
+              "valign": "0",
+              "leftmargin": "10",
+              "linespace": "5",
+              "border": "0",
+              "value": "제 1조(계약당사자) 교육공무원법 제 25조 및 제26조와 교육공무원임용령 제3조의 규정에 따른\n     임용권자를 \"갑\"이라 하고 교육공무원법 제11조의2 및 교육공무원임용령 제5조의 2에 의거\n     계약 될 자를 \"을\"이라 한다.",
+              "exprs": [],
+              "left": "0.0",
+              "top": "101.0",
+              "width": "538.0",
+              "height": "54.0"
+            },
+            {
+              "id": "CELL33",
+              "type": "CELL",
+              "x1": "30",
+              "y1": "155",
+              "x2": "538",
+              "y2": "173",
+              "font": "4",
+              "valign": "0",
+              "colname": "'1. \"갑\" :  ' + :CAMPUS_NM +' 총장'",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'1. \"갑\" :  ' + :CAMPUS_NM +' 총장'"
+                }
+              ],
+              "left": "30.0",
+              "top": "155.0",
+              "width": "508.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL35",
+              "type": "CELL",
+              "x1": "30",
+              "y1": "173",
+              "x2": "81",
+              "y2": "191",
+              "font": "4",
+              "valign": "0",
+              "border": "0",
+              "value": "2. \"을\" :",
+              "exprs": [],
+              "left": "30.0",
+              "top": "173.0",
+              "width": "51.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL45",
+              "type": "CELL",
+              "x1": "30",
+              "y1": "191",
+              "x2": "81",
+              "y2": "209",
+              "font": "4",
+              "valign": "0",
+              "border": "0",
+              "exprs": [],
+              "left": "30.0",
+              "top": "191.0",
+              "width": "51.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL50",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "155",
+              "x2": "30",
+              "y2": "209",
+              "font": "4",
+              "border": "0",
+              "exprs": [],
+              "left": "0.0",
+              "top": "155.0",
+              "width": "30.0",
+              "height": "54.0"
+            },
+            {
+              "id": "CELL51",
+              "type": "CELL",
+              "x1": "81",
+              "y1": "173",
+              "x2": "115",
+              "y2": "191",
+              "font": "4",
+              "valign": "0",
+              "border": "0",
+              "value": "성명 :",
+              "exprs": [],
+              "left": "81.0",
+              "top": "173.0",
+              "width": "34.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL52",
+              "type": "CELL",
+              "x1": "81",
+              "y1": "191",
+              "x2": "115",
+              "y2": "209",
+              "font": "4",
+              "valign": "0",
+              "border": "0",
+              "value": "주소 :",
+              "exprs": [],
+              "left": "81.0",
+              "top": "191.0",
+              "width": "34.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL53",
+              "type": "CELL",
+              "x1": "269",
+              "y1": "173",
+              "x2": "352",
+              "y2": "191",
+              "font": "4",
+              "valign": "0",
+              "border": "0",
+              "value": "주민등록번호 :",
+              "exprs": [],
+              "left": "269.0",
+              "top": "173.0",
+              "width": "83.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL54",
+              "type": "CELL",
+              "x1": "115",
+              "y1": "173",
+              "x2": "269",
+              "y2": "191",
+              "font": "4",
+              "valign": "0",
+              "colname": ":SKLSTF_NM",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":SKLSTF_NM"
+                }
+              ],
+              "left": "115.0",
+              "top": "173.0",
+              "width": "154.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL55",
+              "type": "CELL",
+              "x1": "352",
+              "y1": "173",
+              "x2": "538",
+              "y2": "191",
+              "font": "4",
+              "valign": "0",
+              "colname": ":INDVDL_RRNO",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":INDVDL_RRNO"
+                }
+              ],
+              "left": "352.0",
+              "top": "173.0",
+              "width": "186.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL56",
+              "type": "CELL",
+              "x1": "115",
+              "y1": "191",
+              "x2": "538",
+              "y2": "209",
+              "font": "4",
+              "valign": "0",
+              "colname": "'(' + :ZIP + ') ' + :BADR + ' ' +:DADR",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'(' + :ZIP + ') ' + :BADR + ' ' +:DADR"
+                }
+              ],
+              "left": "115.0",
+              "top": "191.0",
+              "width": "423.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL60",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "209",
+              "x2": "196",
+              "y2": "227",
+              "font": "4",
+              "valign": "0",
+              "leftmargin": "10",
+              "border": "0",
+              "value": "제 2조(소속 및 직급)\"갑\"은 \"을\"을",
+              "exprs": [],
+              "left": "0.0",
+              "top": "209.0",
+              "width": "196.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL73",
+              "type": "CELL",
+              "x1": "440",
+              "y1": "209",
+              "x2": "538",
+              "y2": "227",
+              "font": "4",
+              "valign": "0",
+              "border": "0",
+              "value": "로 계약한다.",
+              "exprs": [],
+              "left": "440.0",
+              "top": "209.0",
+              "width": "98.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL82",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "444",
+              "x2": "513",
+              "y2": "447",
+              "font": "2",
+              "border": "0",
+              "exprs": [],
+              "left": "25.0",
+              "top": "444.0",
+              "width": "488.0",
+              "height": "3.0"
+            },
+            {
+              "id": "CELL91",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "462",
+              "x2": "25",
+              "y2": "593",
+              "font": "2",
+              "border": "0",
+              "exprs": [],
+              "left": "0.0",
+              "top": "462.0",
+              "width": "25.0",
+              "height": "131.0"
+            },
+            {
+              "id": "CELL92",
+              "type": "CELL",
+              "x1": "513",
+              "y1": "462",
+              "x2": "538",
+              "y2": "593",
+              "font": "2",
+              "border": "0",
+              "exprs": [],
+              "left": "513.0",
+              "top": "462.0",
+              "width": "25.0",
+              "height": "131.0"
+            },
+            {
+              "id": "CELL97",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "471",
+              "x2": "349",
+              "y2": "495",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "연구영역",
+              "exprs": [],
+              "left": "187.0",
+              "top": "471.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL98",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "471",
+              "x2": "513",
+              "y2": "495",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "교육영역",
+              "exprs": [],
+              "left": "349.0",
+              "top": "471.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL99",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "447",
+              "x2": "187",
+              "y2": "495",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "직명",
+              "exprs": [],
+              "left": "25.0",
+              "top": "447.0",
+              "width": "162.0",
+              "height": "48.0"
+            },
+            {
+              "id": "CELL100",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "447",
+              "x2": "513",
+              "y2": "471",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "재계약 소요업적",
+              "exprs": [],
+              "left": "187.0",
+              "top": "447.0",
+              "width": "326.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL101",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "495",
+              "x2": "187",
+              "y2": "519",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "전임강사",
+              "exprs": [],
+              "left": "25.0",
+              "top": "495.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL102",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "495",
+              "x2": "349",
+              "y2": "519",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "200점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "495.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL103",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "495",
+              "x2": "513",
+              "y2": "519",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 현직급계약기간",
+              "exprs": [],
+              "left": "349.0",
+              "top": "495.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL104",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "519",
+              "x2": "187",
+              "y2": "543",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "조교수",
+              "exprs": [],
+              "left": "25.0",
+              "top": "519.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL105",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "519",
+              "x2": "349",
+              "y2": "543",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "300점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "519.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL106",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "519",
+              "x2": "513",
+              "y2": "543",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 현직급계약기간",
+              "exprs": [],
+              "left": "349.0",
+              "top": "519.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL107",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "543",
+              "x2": "187",
+              "y2": "567",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "부교수",
+              "exprs": [],
+              "left": "25.0",
+              "top": "543.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL108",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "543",
+              "x2": "349",
+              "y2": "567",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "400점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "543.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL109",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "543",
+              "x2": "513",
+              "y2": "567",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 현직급계약기간",
+              "exprs": [],
+              "left": "349.0",
+              "top": "543.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL110",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "567",
+              "x2": "187",
+              "y2": "593",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "교   수",
+              "exprs": [],
+              "left": "25.0",
+              "top": "567.0",
+              "width": "162.0",
+              "height": "26.0"
+            },
+            {
+              "id": "CELL111",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "567",
+              "x2": "349",
+              "y2": "593",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "400점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "567.0",
+              "width": "162.0",
+              "height": "26.0"
+            },
+            {
+              "id": "CELL112",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "567",
+              "x2": "513",
+              "y2": "593",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 현직급계약기간",
+              "exprs": [],
+              "left": "349.0",
+              "top": "567.0",
+              "width": "164.0",
+              "height": "26.0"
+            },
+            {
+              "id": "CELL113",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "593",
+              "x2": "538",
+              "y2": "635",
+              "font": "4",
+              "leftmargin": "10",
+              "linespace": "7",
+              "border": "0",
+              "value": "②상위직급으로의 재계약은 본교 교원업적평가규정의 업적평가 결과가 아래표의 기준을 충\n   족하고, 연구업적은 본교 교원임용규정 제 14조에 의한다.",
+              "exprs": [],
+              "left": "0.0",
+              "top": "593.0",
+              "width": "538.0",
+              "height": "42.0"
+            },
+            {
+              "id": "CELL132",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "659",
+              "x2": "349",
+              "y2": "683",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "연구영역",
+              "exprs": [],
+              "left": "187.0",
+              "top": "659.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL133",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "659",
+              "x2": "513",
+              "y2": "683",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "교육영역",
+              "exprs": [],
+              "left": "349.0",
+              "top": "659.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL134",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "683",
+              "x2": "187",
+              "y2": "707",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "전임강사→조교수",
+              "exprs": [],
+              "left": "25.0",
+              "top": "683.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL135",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "683",
+              "x2": "349",
+              "y2": "707",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "300점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "683.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL136",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "683",
+              "x2": "513",
+              "y2": "707",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 승진소요연수",
+              "exprs": [],
+              "left": "349.0",
+              "top": "683.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL137",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "707",
+              "x2": "187",
+              "y2": "731",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "조교수→부교수",
+              "exprs": [],
+              "left": "25.0",
+              "top": "707.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL138",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "707",
+              "x2": "349",
+              "y2": "731",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "600점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "707.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL139",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "707",
+              "x2": "513",
+              "y2": "731",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 승진소요연수",
+              "exprs": [],
+              "left": "349.0",
+              "top": "707.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL140",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "731",
+              "x2": "187",
+              "y2": "755",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "부교수→교수",
+              "exprs": [],
+              "left": "25.0",
+              "top": "731.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL141",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "731",
+              "x2": "349",
+              "y2": "755",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "800점 이상",
+              "exprs": [],
+              "left": "187.0",
+              "top": "731.0",
+              "width": "162.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL142",
+              "type": "CELL",
+              "x1": "349",
+              "y1": "731",
+              "x2": "513",
+              "y2": "755",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "75점이상 x 승진소요연수",
+              "exprs": [],
+              "left": "349.0",
+              "top": "731.0",
+              "width": "164.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL143",
+              "type": "CELL",
+              "x1": "25",
+              "y1": "635",
+              "x2": "187",
+              "y2": "683",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "직명",
+              "exprs": [],
+              "left": "25.0",
+              "top": "635.0",
+              "width": "162.0",
+              "height": "48.0"
+            },
+            {
+              "id": "CELL144",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "635",
+              "x2": "513",
+              "y2": "659",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "상위직급으로의 재계약 소요업적",
+              "exprs": [],
+              "left": "187.0",
+              "top": "635.0",
+              "width": "326.0",
+              "height": "24.0"
+            },
+            {
+              "id": "CELL145",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "635",
+              "x2": "25",
+              "y2": "755",
+              "font": "4",
+              "border": "0",
+              "exprs": [],
+              "left": "0.0",
+              "top": "635.0",
+              "width": "25.0",
+              "height": "120.0"
+            },
+            {
+              "id": "CELL147",
+              "type": "CELL",
+              "x1": "513",
+              "y1": "635",
+              "x2": "538",
+              "y2": "755",
+              "font": "4",
+              "border": "0",
+              "exprs": [],
+              "left": "513.0",
+              "top": "635.0",
+              "width": "25.0",
+              "height": "120.0"
+            },
+            {
+              "id": "CELL171",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "245",
+              "x2": "538",
+              "y2": "444",
+              "font": "4",
+              "valign": "0",
+              "leftmargin": "10",
+              "linespace": "6",
+              "border": "0",
+              "value": "으로 한다.\n제 4조(급여 등) \"갑\"은 \"을\"에게 「공무원보수규정및공무원수당등에관한규정」 등 보수 관련법\n    령에 따라 예산의 범위 안에서 급여 등을 지급한다.\n제 5조(교수시간) \"을\"의 교수책임시간은 본교학사운영규정에 의하되 초과강의를 부과할 수 있다.\n제 6조(임무) \"을\"의 임무는 교육, 연구, 봉사로 한다.\n제 7조(신분 및 복무) \"을\"은 계약기간동안 교육공무원의 신분을 지니며, 그 권리와 의무, 복\n   무, 징계 등에 관해 교육공무원에 관련된 법규의 적용을 받는다.\n제 8조(재계약 조건) \"갑\"은 \"을\"이 다음 각 항의 조건을 충족할 경우 재계약 여부를 심사한\n   후 그 결과에 따라 재계약한다.\n   ①전임교원의 재계약 소요업적은 계약임용기간내 교원업적평가 결과 아래 기준을 충족한 경\n   우 재계약대상자로 하고 연구업적은 본교 교원임용규정 제20조에 의한다.",
+              "exprs": [],
+              "left": "0.0",
+              "top": "245.0",
+              "width": "538.0",
+              "height": "199.0"
+            },
+            {
+              "id": "CELL172",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "227",
+              "x2": "202",
+              "y2": "245",
+              "font": "4",
+              "leftmargin": "10",
+              "border": "0",
+              "value": "제 3조(임용기간) \"을\"의임용기간은",
+              "exprs": [],
+              "left": "0.0",
+              "top": "227.0",
+              "width": "202.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL173",
+              "type": "CELL",
+              "x1": "202",
+              "y1": "227",
+              "x2": "345",
+              "y2": "245",
+              "font": "5",
+              "colname": "if(:EMPLMN_BEGIN_DE='', '    년  월  일 부터', format('D',:EMPLMN_BEGIN_DE,'YYYY년 MM월 DD일')+' 부터')",
+              "border": "2",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "if(:EMPLMN_BEGIN_DE='', '    년  월  일 부터', format('D',:EMPLMN_BEGIN_DE,'YYYY년 MM월 DD일')+' 부터')"
+                }
+              ],
+              "left": "202.0",
+              "top": "227.0",
+              "width": "143.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL174",
+              "type": "CELL",
+              "x1": "345",
+              "y1": "227",
+              "x2": "479",
+              "y2": "245",
+              "font": "5",
+              "colname": "if(:EMPLMN_END_DE='', '    년  월  일까지', format('D',:EMPLMN_END_DE,'YYYY년 MM월 DD일')+'까지')",
+              "border": "2",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "if(:EMPLMN_END_DE='', '    년  월  일까지', format('D',:EMPLMN_END_DE,'YYYY년 MM월 DD일')+'까지')"
+                }
+              ],
+              "left": "345.0",
+              "top": "227.0",
+              "width": "134.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL175",
+              "type": "CELL",
+              "x1": "479",
+              "y1": "227",
+              "x2": "525",
+              "y2": "245",
+              "font": "5",
+              "colname": ":EMPLMN_WORK_YRCO + '년'",
+              "border": "2",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":EMPLMN_WORK_YRCO + '년'"
+                }
+              ],
+              "left": "479.0",
+              "top": "227.0",
+              "width": "46.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL176",
+              "type": "CELL",
+              "x1": "525",
+              "y1": "227",
+              "x2": "538",
+              "y2": "245",
+              "font": "4",
+              "border": "0",
+              "exprs": [],
+              "left": "525.0",
+              "top": "227.0",
+              "width": "13.0",
+              "height": "18.0"
+            },
+            {
+              "id": "CELL178",
+              "type": "CELL",
+              "x1": "196",
+              "y1": "209",
+              "x2": "440",
+              "y2": "227",
+              "font": "5",
+              "valign": "0",
+              "colname": ":CAMPUS_NM + ' ' + :UPPER_DEPT_NM + ' ' + :DEPT_NM",
+              "border": "2",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":CAMPUS_NM + ' ' + :UPPER_DEPT_NM + ' ' + :DEPT_NM"
+                }
+              ],
+              "left": "196.0",
+              "top": "209.0",
+              "width": "244.0",
+              "height": "18.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PT",
+      "title": "PRINT FOOTER",
+      "groupid": "",
+      "top": "785",
+      "height": "0",
+      "items": [],
+      "tables": []
+    }
+  ],
+  "components": [],
+  "general": {
+    "fontrevision": "true",
+    "fontrevisionfalseheight": "false",
+    "oscharset": "KSC5601",
+    "cellseq": "204",
+    "usercolumnseq": "10",
+    "compseq": "8"
+  }
+}

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JRF to OZR Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .content {
+            padding: 40px;
+        }
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 10px;
+            padding: 50px 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: #fafafa;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 20px 0;
+        }
+        #fileInput {
+            display: none;
+        }
+        .file-input-label {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            display: inline-block;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .file-input-label:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .selected-files {
+            margin: 20px 0;
+            text-align: left;
+        }
+        .file-item {
+            background: #f5f5f5;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-item .filename {
+            flex: 1;
+            font-size: 14px;
+        }
+        .file-item .remove-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .file-item .remove-btn:hover {
+            background: #ee5a6f;
+        }
+        .convert-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        .convert-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        .convert-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .results {
+            margin-top: 30px;
+        }
+        .result-item {
+            background: #f9f9f9;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+        .result-item.error {
+            border-left-color: #ff4757;
+        }
+        .result-item .filename {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .result-item .links {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .result-item .links a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 8px 15px;
+            background: white;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        .result-item .links a:hover {
+            background: #667eea;
+            color: white;
+        }
+        .error-text {
+            color: #ff4757;
+            font-size: 14px;
+        }
+        .success-text {
+            color: #4CAF50;
+            font-size: 14px;
+        }
+        .progress {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .stats {
+            background: #f0f0ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .stat-item {
+            flex: 1;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔄 JRF to OZR Converter</h1>
+            <p>여러 개의 JRF 파일을 한 번에 OZR 형식으로 변환하세요</p>
+        </div>
+        
+        <div class="content">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <p style="font-size: 16px; color: #666; margin-bottom: 10px;">
+                    파일을 드래그 앤 드롭하거나 클릭하여 선택하세요
+                </p>
+                <p style="font-size: 12px; color: #999;">
+                    .jrf 파일만 지원됩니다 (여러 파일 선택 가능)
+                </p>
+                <div class="file-input-wrapper">
+                    <input type="file" id="fileInput" accept=".jrf" multiple />
+                    <label for="fileInput" class="file-input-label">파일 선택</label>
+                </div>
+            </div>
+            
+            <div class="selected-files" id="selectedFiles" style="display:none;">
+                <h3 style="margin-bottom: 10px; color: #333;">선택된 파일 (<span id="fileCount">0</span>개)</h3>
+                <div id="fileList"></div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button class="convert-btn" id="convertBtn" onclick="uploadFiles()" disabled>
+                    변환 시작
+                </button>
+            </div>
+            
+            <div id="progress" class="progress" style="display:none;">
+                <div class="spinner"></div>
+                <p>변환 중입니다... 잠시만 기다려주세요.</p>
+            </div>
+            
+            <div id="results" class="results" style="display:none;">
+                <div class="stats" id="stats"></div>
+                <div id="resultList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedFiles = [];
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFilesDiv = document.getElementById('selectedFiles');
+        const fileList = document.getElementById('fileList');
+        const fileCount = document.getElementById('fileCount');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressDiv = document.getElementById('progress');
+        const resultsDiv = document.getElementById('results');
+        const resultList = document.getElementById('resultList');
+        const statsDiv = document.getElementById('stats');
+        
+        // 드래그 앤 드롭
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.jrf'));
+            addFiles(files);
+        });
+        
+        // 파일 선택
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            addFiles(files);
+        });
+        
+        function addFiles(files) {
+            selectedFiles = [...selectedFiles, ...files];
+            updateFileList();
+        }
+        
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFileList();
+        }
+        
+        function updateFileList() {
+            if (selectedFiles.length === 0) {
+                selectedFilesDiv.style.display = 'none';
+                convertBtn.disabled = true;
+                return;
+            }
+            
+            selectedFilesDiv.style.display = 'block';
+            convertBtn.disabled = false;
+            fileCount.textContent = selectedFiles.length;
+            
+            fileList.innerHTML = selectedFiles.map((file, index) => `
+                <div class="file-item">
+                    <span class="filename">📄 ${file.name}</span>
+                    <button class="remove-btn" onclick="removeFile(${index})">삭제</button>
+                </div>
+            `).join('');
+        }
+        
+        async function uploadFiles() {
+            if (selectedFiles.length === 0) {
+                alert('파일을 선택해주세요.');
+                return;
+            }
+            
+            const formData = new FormData();
+            selectedFiles.forEach(file => {
+                formData.append('files', file);
+            });
+            
+            progressDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+            convertBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                progressDiv.style.display = 'none';
+                resultsDiv.style.display = 'block';
+                
+                // 통계 표시
+                statsDiv.innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-number">${data.total}</div>
+                        <div class="stat-label">전체</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" style="color: #4CAF50;">${data.success}</div>
+                        <div class="stat-label">성공</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" style="color: #ff4757;">${data.failed}</div>
+                        <div class="stat-label">실패</div>
+                    </div>
+                `;
+                
+                // 성공 결과
+                let html = '';
+                data.results.forEach(result => {
+                    html += `
+                        <div class="result-item">
+                            <div class="filename">✓ ${result.filename}</div>
+                            <div class="success-text">변환 완료</div>
+                            <div class="links">
+                                <a href="${result.ozr_url}" download>📥 OZR 다운로드</a>
+                                <a href="${result.preview_url}" target="_blank">👁️ PDF 미리보기</a>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                // 실패 결과
+                data.errors.forEach(error => {
+                    html += `
+                        <div class="result-item error">
+                            <div class="filename">✗ ${error.filename}</div>
+                            <div class="error-text">오류: ${error.error}</div>
+                        </div>
+                    `;
+                });
+                
+                resultList.innerHTML = html;
+                
+                // 파일 목록 초기화
+                selectedFiles = [];
+                updateFileList();
+                convertBtn.disabled = false;
+                
+            } catch (error) {
+                progressDiv.style.display = 'none';
+                alert('오류가 발생했습니다: ' + error.message);
+                convertBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

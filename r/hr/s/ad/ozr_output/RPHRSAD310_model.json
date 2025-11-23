@@ -1,0 +1,1389 @@
+{
+  "report": {
+    "VERSION": "2.5",
+    "BuildNo": "2.502.1503.2001"
+  },
+  "page": {
+    "dwidth": "595.2755905511812",
+    "dheight": "841.8897637795277",
+    "dtopmargin": "28.34645669291339",
+    "dbottommargin": "28.34645669291339",
+    "dleftmargin": "28.34645669291339",
+    "drightmargin": "28.34645669291339"
+  },
+  "args": [
+    {
+      "name": "salaryYm",
+      "type": "String",
+      "value": "202102"
+    },
+    {
+      "name": "hrUnitSeCode",
+      "type": "String",
+      "value": "NHRB0114N00010"
+    }
+  ],
+  "dbinfos": [
+    {
+      "id": "999pool",
+      "vendor": "ORACLE",
+      "dbcharset": "KSC5601",
+      "datasource": "jdbc/999pool"
+    }
+  ],
+  "sqlinfos": [
+    {
+      "id": "SQL03",
+      "type": "db",
+      "dbid": "999pool",
+      "textflag": "true",
+      "sql": "SELECT '기타소득' AS SE_CODE\n     , COUNT(*)\n     , SUM(총지급금액) 총지급금액\n     , SUM(소득세) 소득세\n     , SUM(지방소득세) 지방소득세\n     , SUM(소득세) + SUM(지방소득세) 세액합계\n  FROM (\n        SELECT A.THSPR_MANAGE_NO\n             , SUM(PYMNT_TOTAMT) 총지급금액\n             , SUM(ETC_INTAX_TXA) 소득세\n             , SUM(LCLIT_TXA) 지방소득세\n          FROM TB_SLEA003 A\n         WHERE A.PYMNT_YM = :salaryYm\n           AND A.HR_UNIT_SE_CODE = :hrUnitSeCode\n         GROUP BY A.THSPR_MANAGE_NO\n       ) XA",
+      "columns": [
+        {
+          "index": "1",
+          "name": "SE_CODE",
+          "type": "CHAR",
+          "comment": ""
+        },
+        {
+          "index": "2",
+          "name": "COUNT(*)",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "3",
+          "name": "총지급금액",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "4",
+          "name": "소득세",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "5",
+          "name": "지방소득세",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "6",
+          "name": "세액합계",
+          "type": "NUMBER",
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "SQL02",
+      "type": "db",
+      "dbid": "999pool",
+      "textflag": "true",
+      "sql": "SELECT COUNT(*)\n     , SUM(XXA.총지급금액) 총지급금액\n     , SUM(XXA.소득세)     소득세\n     , SUM(XXA.지방소득세) 지방소득세\n     , SUM(XXA.소득세) + SUM(XXA.지방소득세) 세액합계\n  FROM (\n        SELECT XA.SE_CODE\n             , XA.SE_SORT\n             , XA.SKLSTF_NO\n             , SUM(XA.총지급금액) 총지급금액\n             , SUM(XA.소득세)     소득세\n             , SUM(XA.지방소득세) 지방소득세\n          FROM (\n                -----------------------------------------------------\n                -- 급여지급\n                -----------------------------------------------------\n                SELECT CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '교원+일반직'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '대학회계직'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약교원'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약직원'\n                       END SE_CODE\n                     , CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '1'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '2'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '3'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '4'\n                       END SE_SORT\n                     , A.SKLSTF_NO\n                     , DECODE(A.ALLWNC_DDC_SE_CODE,'NHRC0037N00010',UPDT_AMT,0) 총지급금액\n                     , DECODE(A.ALLWNC_DDC_CODE,'D100001',UPDT_AMT,0) 소득세\n                     , DECODE(A.ALLWNC_DDC_CODE,'D110001',UPDT_AMT,0) 지방소득세\n                  FROM TB_SLSA002 A\n                     , TB_HRBM010 B\n                     , TB_HRBM002_C C\n                 WHERE A.SALARY_YM = :salaryYm\n                   AND A.HR_UNIT_SE_CODE = :hrUnitSeCode\n                   AND A.HR_UNIT_SE_CODE = B.HR_UNIT_SE_CODE\n                   AND A.SKLSTF_NO = B.SKLSTF_NO\n                   AND B.CLSF_CODE = C.CLSF_CODE\n\n                UNION \n                \n                -----------------------------------------------------\n                -- 기타과세수당\n                -----------------------------------------------------\n                SELECT CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '교원+일반직'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '대학회계직'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약교원'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약직원'\n                       END SE_CODE\n                     , CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '1'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '2'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '3'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '4'\n                       END SE_SORT\n                     , A.SKLSTF_NO\n                     , DECODE(D.ALLWNC_DDC_SE_CODE,'NHRC0037N00010',PYMNT_AMT,0) 총지급금액\n                     , DECODE(A.ALLWNC_DDC_CODE,'D100001',PYMNT_AMT,0) 소득세\n                     , DECODE(A.ALLWNC_DDC_CODE,'D110001',PYMNT_AMT,0) 지방소득세\n                  FROM TB_SLSA004 A\n                     , TB_SLAA008_C D\n                     , TB_HRBM010 B\n                     , TB_HRBM002_C C\n                 WHERE A.SALARY_YM = :salaryYm\n                   AND A.HR_UNIT_SE_CODE = :hrUnitSeCode\n                   AND A.HR_UNIT_SE_CODE = B.HR_UNIT_SE_CODE\n                   AND A.HR_UNIT_SE_CODE = D.HR_UNIT_SE_CODE\n                   AND A.SKLSTF_NO = B.SKLSTF_NO\n                   AND B.CLSF_CODE = C.CLSF_CODE\n                   AND A.ALLWNC_DDC_CODE = D.ALLWNC_DDC_CODE\n               ) XA\n        GROUP BY SE_CODE,SE_SORT,SKLSTF_NO\n       ) XXA",
+      "columns": [
+        {
+          "index": "1",
+          "name": "COUNT(*)",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "2",
+          "name": "총지급금액",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "3",
+          "name": "소득세",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "4",
+          "name": "지방소득세",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "5",
+          "name": "세액합계",
+          "type": "NUMBER",
+          "comment": ""
+        }
+      ]
+    },
+    {
+      "id": "SQL01",
+      "type": "db",
+      "dbid": "999pool",
+      "textflag": "true",
+      "sql": "SELECT XXA.SE_CODE\n     , COUNT(*)\n     , SUM(XXA.총지급금액) 총지급금액\n     , SUM(XXA.소득세)     소득세\n     , SUM(XXA.지방소득세) 지방소득세\n     , SUM(XXA.소득세) + SUM(XXA.지방소득세) 세액합계\n  FROM (\n        SELECT XA.SE_CODE\n             , XA.SE_SORT\n             , XA.SKLSTF_NO\n             , SUM(XA.총지급금액) 총지급금액\n             , SUM(XA.소득세)     소득세\n             , SUM(XA.지방소득세) 지방소득세\n          FROM (\n                -----------------------------------------------------\n                -- 급여지급\n                -----------------------------------------------------\n                SELECT CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '교원+일반직'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '대학회계직'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약교원'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약직원'\n                       END SE_CODE\n                     , CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '1'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '2'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '3'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '4'\n                       END SE_SORT\n                     , A.SKLSTF_NO\n                     , DECODE(A.ALLWNC_DDC_SE_CODE,'NHRC0037N00010',UPDT_AMT,0) 총지급금액\n                     , DECODE(A.ALLWNC_DDC_CODE,'D100001',UPDT_AMT,0) 소득세\n                     , DECODE(A.ALLWNC_DDC_CODE,'D110001',UPDT_AMT,0) 지방소득세\n                  FROM TB_SLSA002 A\n                     , TB_HRBM010 B\n                     , TB_HRBM002_C C\n                 WHERE A.SALARY_YM = :salaryYm\n                   AND A.HR_UNIT_SE_CODE = :hrUnitSeCode\n                   AND A.HR_UNIT_SE_CODE = B.HR_UNIT_SE_CODE\n                   AND A.SKLSTF_NO = B.SKLSTF_NO\n                   AND B.CLSF_CODE = C.CLSF_CODE\n\n                UNION \n                \n                -----------------------------------------------------\n                -- 기타과세수당\n                -----------------------------------------------------\n                SELECT CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '교원+일반직'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '대학회계직'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약교원'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '계약직원'\n                       END SE_CODE\n                     , CASE WHEN B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00010' THEN '1'\n                            WHEN B.JSSFC_CODE          = 'NHRA0076N00600' THEN '2'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00010' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '3'\n                            WHEN B.SKLSTF_SE_CODE = 'NHRA0013N00020' AND B.PBSVNT_NNPS_SE_CODE = 'NHRA0097N00020' THEN '4'\n                       END SE_SORT\n                     , A.SKLSTF_NO\n                     , DECODE(D.ALLWNC_DDC_SE_CODE,'NHRC0037N00010',PYMNT_AMT,0) 총지급금액\n                     , DECODE(A.ALLWNC_DDC_CODE,'D100001',PYMNT_AMT,0) 소득세\n                     , DECODE(A.ALLWNC_DDC_CODE,'D110001',PYMNT_AMT,0) 지방소득세\n                  FROM TB_SLSA004 A\n                     , TB_SLAA008_C D\n                     , TB_HRBM010 B\n                     , TB_HRBM002_C C\n                 WHERE A.SALARY_YM = :salaryYm\n                   AND A.HR_UNIT_SE_CODE = :hrUnitSeCode\n                   AND A.HR_UNIT_SE_CODE = B.HR_UNIT_SE_CODE\n                   AND A.HR_UNIT_SE_CODE = D.HR_UNIT_SE_CODE\n                   AND A.SKLSTF_NO = B.SKLSTF_NO\n                   AND B.CLSF_CODE = C.CLSF_CODE\n                   AND A.ALLWNC_DDC_CODE = D.ALLWNC_DDC_CODE\n               ) XA\n        GROUP BY SE_CODE,SE_SORT,SKLSTF_NO\n       ) XXA\n GROUP BY SE_CODE,SE_SORT    \n ORDER BY SE_SORT",
+      "columns": [
+        {
+          "index": "1",
+          "name": "SE_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "2",
+          "name": "COUNT(*)",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "3",
+          "name": "총지급금액",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "4",
+          "name": "소득세",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "5",
+          "name": "지방소득세",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "6",
+          "name": "세액합계",
+          "type": "NUMBER",
+          "comment": ""
+        }
+      ]
+    }
+  ],
+  "fonts": [
+    {
+      "name": "돋움",
+      "size": "8",
+      "style": "0"
+    },
+    {
+      "name": "돋움",
+      "size": "8",
+      "style": "1"
+    },
+    {
+      "name": "HY견고딕",
+      "size": "16",
+      "style": "1"
+    },
+    {
+      "name": "돋움",
+      "size": "12",
+      "style": "1"
+    },
+    {
+      "name": "돋움",
+      "size": "10",
+      "style": "0"
+    }
+  ],
+  "borders": [
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B"
+      }
+    },
+    {
+      "L": {
+        "id": "L",
+        "type": "0"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T",
+        "type": "0"
+      },
+      "R": {
+        "id": "R",
+        "type": "0"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    }
+  ],
+  "bands": [
+    {
+      "id": "PH",
+      "title": "PRINT HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "MP",
+      "title": "MASTER PAGE",
+      "groupid": "",
+      "top": "0",
+      "height": "785",
+      "expandable": "true",
+      "items": [
+        {
+          "id": "USERCOLUMN1",
+          "type": "USERCOLUMN",
+          "x1": "0",
+          "y1": "770",
+          "x2": "219",
+          "y2": "785",
+          "font": "0",
+          "colname": ":[A]BOTTOM_ARG1 + ' ' + format('D',today(),'YYYY년MM월DD일 HH24시MI분SS초')",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":[A]BOTTOM_ARG1 + ' ' + format('D',today(),'YYYY년MM월DD일 HH24시MI분SS초')"
+            }
+          ],
+          "left": "0.0",
+          "top": "770.0",
+          "width": "219.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN2",
+          "type": "USERCOLUMN",
+          "x1": "219",
+          "y1": "770",
+          "x2": "319",
+          "y2": "785",
+          "font": "1",
+          "halign": "1",
+          "colname": "'- ' + page() + ' -'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "5",
+              "expr": "if(totalpage() = 1, false, true)"
+            },
+            {
+              "prop": "0",
+              "expr": "'- ' + page() + ' -'"
+            }
+          ],
+          "left": "219.0",
+          "top": "770.0",
+          "width": "100.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN3",
+          "type": "USERCOLUMN",
+          "x1": "319",
+          "y1": "770",
+          "x2": "538",
+          "y2": "785",
+          "font": "0",
+          "halign": "2",
+          "colname": ":[A]BOTTOM_ARG2",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":[A]BOTTOM_ARG2"
+            }
+          ],
+          "left": "319.0",
+          "top": "770.0",
+          "width": "219.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN4",
+          "type": "USERCOLUMN",
+          "x1": "0",
+          "y1": "755",
+          "x2": "219",
+          "y2": "770",
+          "font": "0",
+          "colname": "'00000-00000보 16.03.14 승인'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "'00000-00000보 16.03.14 승인'"
+            }
+          ],
+          "left": "0.0",
+          "top": "755.0",
+          "width": "219.0",
+          "height": "15.0"
+        },
+        {
+          "id": "USERCOLUMN5",
+          "type": "USERCOLUMN",
+          "x1": "319",
+          "y1": "755",
+          "x2": "538",
+          "y2": "770",
+          "font": "0",
+          "halign": "2",
+          "colname": "'210mm × 297mm(일반용지 60g/㎡(재활용품))'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "'210mm × 297mm(일반용지 60g/㎡(재활용품))'"
+            }
+          ],
+          "left": "319.0",
+          "top": "755.0",
+          "width": "219.0",
+          "height": "15.0"
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "GH1",
+      "title": "GROUP_A HEADER ",
+      "groupid": "GROUP_A",
+      "top": "0",
+      "height": "85",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP3",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "0",
+          "rwidth": "538",
+          "rheight": "85",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL1",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "538",
+              "y2": "85",
+              "font": "2",
+              "halign": "1",
+              "underlined": "true",
+              "colname": "substr(:[A]salaryYm,0,4)+'년 '+ substr(:[A]salaryYm,4,6)+' 월 소득세 징수액 집계표'",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "substr(:[A]salaryYm,0,4)+'년 '+ substr(:[A]salaryYm,4,6)+' 월 소득세 징수액 집계표'"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "538.0",
+              "height": "85.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GH2",
+      "title": "GROUP_B HEADER ",
+      "groupid": "GROUP_B",
+      "top": "85",
+      "height": "55",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP4",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "85",
+          "rwidth": "538",
+          "rheight": "55",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL5",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "538",
+              "y2": "30",
+              "font": "3",
+              "colname": "'1.' +substr(:[A]salaryYm,0,4)+'년 '+ substr(:[A]salaryYm,4,6)+' 월 근로소득'",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'1.' +substr(:[A]salaryYm,0,4)+'년 '+ substr(:[A]salaryYm,4,6)+' 월 근로소득'"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "538.0",
+              "height": "30.0"
+            },
+            {
+              "id": "CELL7",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "30",
+              "x2": "94",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "구분",
+              "exprs": [],
+              "left": "0.0",
+              "top": "30.0",
+              "width": "94.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL8",
+              "type": "CELL",
+              "x1": "94",
+              "y1": "30",
+              "x2": "130",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "대상수",
+              "exprs": [],
+              "left": "94.0",
+              "top": "30.0",
+              "width": "36.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL9",
+              "type": "CELL",
+              "x1": "130",
+              "y1": "30",
+              "x2": "228",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "총지급액",
+              "exprs": [],
+              "left": "130.0",
+              "top": "30.0",
+              "width": "98.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL10",
+              "type": "CELL",
+              "x1": "228",
+              "y1": "30",
+              "x2": "304",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "소득세",
+              "exprs": [],
+              "left": "228.0",
+              "top": "30.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL11",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "30",
+              "x2": "380",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "지방소득세",
+              "exprs": [],
+              "left": "304.0",
+              "top": "30.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL12",
+              "type": "CELL",
+              "x1": "380",
+              "y1": "30",
+              "x2": "456",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "세액 계",
+              "exprs": [],
+              "left": "380.0",
+              "top": "30.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL13",
+              "type": "CELL",
+              "x1": "456",
+              "y1": "30",
+              "x2": "538",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "비고",
+              "exprs": [],
+              "left": "456.0",
+              "top": "30.0",
+              "width": "82.0",
+              "height": "25.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "140",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "140",
+      "height": "25",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP5",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "140",
+          "rwidth": "538",
+          "rheight": "25",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL16",
+              "type": "CELL",
+              "x1": "94",
+              "y1": "0",
+              "x2": "130",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "colname": ":COUNT(*)",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":COUNT(*)"
+                }
+              ],
+              "left": "94.0",
+              "top": "0.0",
+              "width": "36.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL17",
+              "type": "CELL",
+              "x1": "130",
+              "y1": "0",
+              "x2": "228",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":총지급금액",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":총지급금액"
+                }
+              ],
+              "left": "130.0",
+              "top": "0.0",
+              "width": "98.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL18",
+              "type": "CELL",
+              "x1": "228",
+              "y1": "0",
+              "x2": "304",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":소득세",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":소득세"
+                }
+              ],
+              "left": "228.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL19",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "0",
+              "x2": "380",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":지방소득세",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":지방소득세"
+                }
+              ],
+              "left": "304.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL20",
+              "type": "CELL",
+              "x1": "380",
+              "y1": "0",
+              "x2": "456",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":세액합계",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":세액합계"
+                }
+              ],
+              "left": "380.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL21",
+              "type": "CELL",
+              "x1": "456",
+              "y1": "0",
+              "x2": "538",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "exprs": [],
+              "left": "456.0",
+              "top": "0.0",
+              "width": "82.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL22",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "31",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "ismerge": "true",
+              "border": "1",
+              "value": "근로\n소득",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "31.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL23",
+              "type": "CELL",
+              "x1": "31",
+              "y1": "0",
+              "x2": "94",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "colname": ":SE_CODE",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":SE_CODE"
+                }
+              ],
+              "left": "31.0",
+              "top": "0.0",
+              "width": "63.0",
+              "height": "25.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GF2",
+      "title": "GROUP_B FOOTER ",
+      "groupid": "GROUP_B",
+      "top": "165",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "GF1",
+      "title": "GROUP_A FOOTER ",
+      "groupid": "GROUP_A",
+      "top": "165",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "GH1",
+      "title": "GROUP_A HEADER ",
+      "groupid": "GROUP_A",
+      "top": "0",
+      "height": "55",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP8",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "0",
+          "rwidth": "538",
+          "rheight": "55",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL33",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "538",
+              "y2": "30",
+              "font": "3",
+              "colname": "'2.' +substr(:[A]salaryYm,0,4)+'년 '+ substr(:[A]salaryYm,4,6)+' 월 기타소득'",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'2.' +substr(:[A]salaryYm,0,4)+'년 '+ substr(:[A]salaryYm,4,6)+' 월 기타소득'"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "538.0",
+              "height": "30.0"
+            },
+            {
+              "id": "CELL34",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "30",
+              "x2": "88",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "구분",
+              "exprs": [],
+              "left": "0.0",
+              "top": "30.0",
+              "width": "88.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL35",
+              "type": "CELL",
+              "x1": "88",
+              "y1": "30",
+              "x2": "130",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "대상수",
+              "exprs": [],
+              "left": "88.0",
+              "top": "30.0",
+              "width": "42.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL36",
+              "type": "CELL",
+              "x1": "130",
+              "y1": "30",
+              "x2": "228",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "총지급액",
+              "exprs": [],
+              "left": "130.0",
+              "top": "30.0",
+              "width": "98.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL37",
+              "type": "CELL",
+              "x1": "228",
+              "y1": "30",
+              "x2": "304",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "소득세",
+              "exprs": [],
+              "left": "228.0",
+              "top": "30.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL38",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "30",
+              "x2": "380",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "지방소득세",
+              "exprs": [],
+              "left": "304.0",
+              "top": "30.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL39",
+              "type": "CELL",
+              "x1": "380",
+              "y1": "30",
+              "x2": "456",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "세액 계",
+              "exprs": [],
+              "left": "380.0",
+              "top": "30.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL40",
+              "type": "CELL",
+              "x1": "456",
+              "y1": "30",
+              "x2": "538",
+              "y2": "55",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "비고",
+              "exprs": [],
+              "left": "456.0",
+              "top": "30.0",
+              "width": "82.0",
+              "height": "25.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "55",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "55",
+      "height": "25",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP9",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "55",
+          "rwidth": "538",
+          "rheight": "25",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL41",
+              "type": "CELL",
+              "x1": "88",
+              "y1": "0",
+              "x2": "130",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "colname": ":COUNT(*)",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":COUNT(*)"
+                }
+              ],
+              "left": "88.0",
+              "top": "0.0",
+              "width": "42.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL42",
+              "type": "CELL",
+              "x1": "130",
+              "y1": "0",
+              "x2": "228",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":총지급금액",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":총지급금액"
+                }
+              ],
+              "left": "130.0",
+              "top": "0.0",
+              "width": "98.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL43",
+              "type": "CELL",
+              "x1": "228",
+              "y1": "0",
+              "x2": "304",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":소득세",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":소득세"
+                }
+              ],
+              "left": "228.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL44",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "0",
+              "x2": "380",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":지방소득세",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":지방소득세"
+                }
+              ],
+              "left": "304.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL45",
+              "type": "CELL",
+              "x1": "380",
+              "y1": "0",
+              "x2": "456",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":세액합계",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":세액합계"
+                }
+              ],
+              "left": "380.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL46",
+              "type": "CELL",
+              "x1": "456",
+              "y1": "0",
+              "x2": "538",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "exprs": [],
+              "left": "456.0",
+              "top": "0.0",
+              "width": "82.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL49",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "88",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "colname": ":SE_CODE",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":SE_CODE"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "88.0",
+              "height": "25.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GF1",
+      "title": "GROUP_A FOOTER ",
+      "groupid": "GROUP_A",
+      "top": "80",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "GH1",
+      "title": "GROUP_A HEADER ",
+      "groupid": "GROUP_A",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "0",
+      "height": "25",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP13",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "0",
+          "rwidth": "538",
+          "rheight": "25",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL65",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "94",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "border": "1",
+              "value": "본부소계",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "94.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL66",
+              "type": "CELL",
+              "x1": "94",
+              "y1": "0",
+              "x2": "130",
+              "y2": "25",
+              "font": "4",
+              "halign": "1",
+              "colname": ":COUNT(*)",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":COUNT(*)"
+                }
+              ],
+              "left": "94.0",
+              "top": "0.0",
+              "width": "36.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL67",
+              "type": "CELL",
+              "x1": "130",
+              "y1": "0",
+              "x2": "228",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":총지급금액",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":총지급금액"
+                }
+              ],
+              "left": "130.0",
+              "top": "0.0",
+              "width": "98.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL68",
+              "type": "CELL",
+              "x1": "228",
+              "y1": "0",
+              "x2": "304",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":소득세",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":소득세"
+                }
+              ],
+              "left": "228.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL69",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "0",
+              "x2": "380",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":지방소득세",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":지방소득세"
+                }
+              ],
+              "left": "304.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL70",
+              "type": "CELL",
+              "x1": "380",
+              "y1": "0",
+              "x2": "456",
+              "y2": "25",
+              "font": "4",
+              "halign": "2",
+              "colname": ":세액합계",
+              "format": "#,##0",
+              "rightmargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":세액합계"
+                }
+              ],
+              "left": "380.0",
+              "top": "0.0",
+              "width": "76.0",
+              "height": "25.0"
+            },
+            {
+              "id": "CELL71",
+              "type": "CELL",
+              "x1": "456",
+              "y1": "0",
+              "x2": "538",
+              "y2": "25",
+              "font": "4",
+              "border": "1",
+              "exprs": [],
+              "left": "456.0",
+              "top": "0.0",
+              "width": "82.0",
+              "height": "25.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GF1",
+      "title": "GROUP_A FOOTER ",
+      "groupid": "GROUP_A",
+      "top": "25",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "PT",
+      "title": "PRINT FOOTER",
+      "groupid": "",
+      "top": "785",
+      "height": "0",
+      "items": [],
+      "tables": []
+    }
+  ],
+  "components": [],
+  "general": {
+    "fontrevision": "true",
+    "fontrevisionfalseheight": "false",
+    "oscharset": "KSC5601",
+    "cellseq": "71",
+    "usercolumnseq": "5",
+    "compseq": "13"
+  }
+}

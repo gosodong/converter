@@ -1,0 +1,1536 @@
+{
+  "report": {
+    "VERSION": "2.5",
+    "BuildNo": "2.502.1503.2001"
+  },
+  "page": {
+    "dwidth": "595.2755905511812",
+    "dheight": "841.8897637795277",
+    "dtopmargin": "56.69291338582678",
+    "dbottommargin": "56.69291338582678",
+    "dleftmargin": "56.69291338582678",
+    "drightmargin": "56.69291338582678"
+  },
+  "args": [
+    {
+      "name": "accnutYy",
+      "type": "String",
+      "value": "2016"
+    },
+    {
+      "name": "accnutSeCode",
+      "type": "String",
+      "value": "N1000001"
+    },
+    {
+      "name": "vatSttmnYy",
+      "type": "String",
+      "value": "2016"
+    },
+    {
+      "name": "vatSttmnQuCode",
+      "type": "String",
+      "value": "NFID0014N00010"
+    },
+    {
+      "name": "sttmnSeCode",
+      "type": "String",
+      "value": "NFID0006N00010"
+    },
+    {
+      "name": "bplcBcncCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "vatSeCode",
+      "type": "String",
+      "value": "NFID0001N00020"
+    },
+    {
+      "name": "vatSttmnOdr",
+      "type": "String",
+      "value": "1"
+    }
+  ],
+  "dbinfos": [
+    {
+      "id": "104pool",
+      "vendor": "ORACLE",
+      "dbcharset": "KSC5601",
+      "datasource": "jdbc/demo"
+    }
+  ],
+  "sqlinfos": [
+    {
+      "id": "RPFIATX007",
+      "type": "db",
+      "dbid": "104pool",
+      "textflag": "true",
+      "sql": "SELECT  A.VAT_STTMN_YY\n       ,A.VAT_STTMN_QU_CODE\n       ,A.BPLC_BCNC_CODE\n       ,A.VAT_STTMN_ODR\n       ,A.STTMN_SE_CODE\n       ,A.ACCNUT_SE_CODE\n       ,A.VAT_SE_CODE\n       /* 합계 */\n       ,A.A_ALL_SUM\n       ,A.A_CARD_SUM\n       ,A.A_CASH_SUM\n       /* 과세매출분 */\n       ,A.B_ALL_SUM\n       ,A.B_CARD_SUM\n       ,A.B_CASH_SUM\n       /* 면세매출분 */\n       ,A.C_ALL_SUM\n       ,A.C_CARD_SUM\n       ,A.C_CASH_SUM\n       /* 봉사료 */\n       ,A.D_ALL_SUM\n       ,A.D_CARD_SUM\n       ,A.D_CASH_SUM\n       /* (세금)계산서 발급액 */\n       ,A.E_TAXBILL_SUM\n       ,A.E_BILL_SUM\n       ,B.BCNC_NM\n       ,B.BCNC_BRNO\n       ,(SELECT SU.UNITY_BADR||' '||SU.UNITY_DADR\n           FROM TB_CMAB016 SU                                                                             \n          WHERE SU.UNADR_NO           = B.UNADR_NO\n            AND SU.ADDR_VALID_END_DE  = '99991231'\n            AND SU.ADDR_TY_SE_CODE(+) = 'NCMA0051N00020' /* 주소유형구분 : 회사 */\n        ) AS ADDR\n       ,(SELECT SA.SKLSTF_NM FROM TB_HRBM010 SA \n          WHERE SA.SKLSTF_NO = B.BCNC_REPRS_USRSP_NO) AS BCNC_REPRS_SKLSTF_NM        /* 거래처대표교직원명 */ \n  FROM    \n        (SELECT VAT_STTMN_YY\n               ,VAT_STTMN_QU_CODE\n               ,BPLC_BCNC_CODE\n               ,VAT_STTMN_ODR\n               ,STTMN_SE_CODE\n               ,ACCNUT_SE_CODE\n               ,VAT_SE_CODE\n               /* 합계 */\n               ,SUM(NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)) AS A_ALL_SUM\n               ,SUM(CASE WHEN A.CARD_NO != DAMO.ENCRYPT_VAR_B64 ('CARD', 'CASH', 'FIAC_ADM||TB_FIDA005||CARD')\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS A_CARD_SUM\n               ,SUM(CASE WHEN A.CARD_NO = DAMO.ENCRYPT_VAR_B64 ('CARD', 'CASH', 'FIAC_ADM||TB_FIDA005||CARD')\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS A_CASH_SUM\n               /* 과세매출분 */\n               ,SUM(CASE WHEN NVL(A.VAT_TXA,0) != 0\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS B_ALL_SUM\n               ,SUM(CASE WHEN A.CARD_NO != DAMO.ENCRYPT_VAR_B64 ('CARD', 'CASH', 'FIAC_ADM||TB_FIDA005||CARD')\n \t\t          AND NVL(A.VAT_TXA,0) != 0\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS B_CARD_SUM\n               ,SUM(CASE WHEN A.CARD_NO = DAMO.ENCRYPT_VAR_B64 ('CARD', 'CASH', 'FIAC_ADM||TB_FIDA005||CARD')\n\t\t\t  AND NVL(A.VAT_TXA,0) != 0\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS B_CASH_SUM\n               /* 면세매출분 */\n               ,SUM(CASE WHEN NVL(A.VAT_TXA,0) = 0\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS C_ALL_SUM\n               ,SUM(CASE WHEN A.CARD_NO != DAMO.ENCRYPT_VAR_B64 ('CARD', 'CASH', 'FIAC_ADM||TB_FIDA005||CARD')\n \t\t\t  AND NVL(A.VAT_TXA,0) = 0\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS C_CARD_SUM\n               ,SUM(CASE WHEN A.CARD_NO = DAMO.ENCRYPT_VAR_B64 ('CARD', 'CASH', 'FIAC_ADM||TB_FIDA005||CARD')\n\t\t\t  AND NVL(A.VAT_TXA,0) = 0\n                         THEN NVL(A.STDTAX_AMT,0)+NVL(A.VAT_TXA,0)\n                         ELSE 0\n                     END ) AS C_CASH_SUM\n               /* 봉사료 */\n               ,0 AS D_ALL_SUM\n               ,0 AS D_CARD_SUM\n               ,0 AS D_CASH_SUM\n               /* (세금)계산서 발급액 */\n               ,0 AS E_TAXBILL_SUM\n               ,0 AS E_BILL_SUM\n          FROM  TB_FIDA005 A\n         WHERE  A.ACCNUT_SE_CODE        =  :accnutSeCode                /* 회계구분코드 */\n           AND  A.VAT_STTMN_YY          =  :vatSttmnYy                  /* 부가가치세신고연도 */\n           AND  A.VAT_STTMN_QU_CODE     =  :vatSttmnQuCode              /* 부가가치세신고분기코드 */\n           AND  A.VAT_STTMN_ODR         =  :vatSttmnOdr                 /* 부가가치세신고차수 */\n           AND  A.STTMN_SE_CODE         =  :sttmnSeCode                 /* 신고구분코드 */\n           AND  A.VAT_SE_CODE           =  :vatSeCode                   /* 부가가치세구분 매출/매입 */\n           -- Dynamic SQL Location_1 /* 사업장:BPLC_BCNC_CODE */\n      GROUP BY  VAT_STTMN_YY,   VAT_STTMN_QU_CODE,  BPLC_BCNC_CODE,  VAT_STTMN_ODR,  STTMN_SE_CODE\n             ,  ACCNUT_SE_CODE, VAT_SE_CODE  \n               ) A,\n       TB_FIAC330 B \n WHERE A.BPLC_BCNC_CODE         = B.BCNC_CODE\n  AND  B.BCNC_KND_CODE          = 'NFIA0053N00030'    /* 거래처종류코드 */\nORDER BY A.VAT_STTMN_YY     ,A.VAT_STTMN_QU_CODE    ,A.BPLC_BCNC_CODE   ,A.VAT_STTMN_ODR    ,A.STTMN_SE_CODE\n       , A.ACCNUT_SE_CODE   ,A.VAT_SE_CODE",
+      "columns": [
+        {
+          "index": "1",
+          "name": "VAT_STTMN_YY",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "2",
+          "name": "VAT_STTMN_QU_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "3",
+          "name": "BPLC_BCNC_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "4",
+          "name": "VAT_STTMN_ODR",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "5",
+          "name": "STTMN_SE_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "6",
+          "name": "ACCNUT_SE_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "7",
+          "name": "VAT_SE_CODE",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "8",
+          "name": "A_ALL_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "9",
+          "name": "A_CARD_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "10",
+          "name": "A_CASH_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "11",
+          "name": "B_ALL_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "12",
+          "name": "B_CARD_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "13",
+          "name": "B_CASH_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "14",
+          "name": "C_ALL_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "15",
+          "name": "C_CARD_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "16",
+          "name": "C_CASH_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "17",
+          "name": "D_ALL_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "18",
+          "name": "D_CARD_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "19",
+          "name": "D_CASH_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "20",
+          "name": "E_TAXBILL_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "21",
+          "name": "E_BILL_SUM",
+          "type": "NUMBER",
+          "comment": ""
+        },
+        {
+          "index": "22",
+          "name": "BCNC_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "23",
+          "name": "BCNC_BRNO",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "24",
+          "name": "ADDR",
+          "type": "VARCHAR2",
+          "comment": ""
+        },
+        {
+          "index": "25",
+          "name": "BCNC_REPRS_SKLSTF_NM",
+          "type": "VARCHAR2",
+          "comment": ""
+        }
+      ]
+    }
+  ],
+  "fonts": [
+    {
+      "name": "HY견고딕",
+      "size": "16",
+      "style": "0"
+    },
+    {
+      "name": "굴림체",
+      "size": "8",
+      "style": "0"
+    },
+    {
+      "name": "굴림체",
+      "size": "10",
+      "style": "1"
+    },
+    {
+      "name": "굴림체",
+      "size": "9",
+      "style": "0"
+    },
+    {
+      "name": "굴림체",
+      "size": "10",
+      "style": "0"
+    }
+  ],
+  "borders": [
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B"
+      }
+    },
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    },
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T",
+        "type": "0",
+        "thickness": "2"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    }
+  ],
+  "bands": [
+    {
+      "id": "PH",
+      "title": "PRINT HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "MP",
+      "title": "MASTER PAGE",
+      "groupid": "",
+      "top": "0",
+      "height": "727",
+      "expandable": "true",
+      "comppagebreak": "true",
+      "items": [
+        {
+          "id": "USERCOLUMN1",
+          "type": "USERCOLUMN",
+          "x1": "27",
+          "y1": "23",
+          "x2": "444",
+          "y2": "45",
+          "font": "0",
+          "halign": "1",
+          "colname": "'신용카드매출전표등 발행금액 집계표'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "'신용카드매출전표등 발행금액 집계표'"
+            }
+          ],
+          "left": "27.0",
+          "top": "23.0",
+          "width": "417.0",
+          "height": "22.0"
+        },
+        {
+          "id": "TEXT13",
+          "type": "TEXT",
+          "x1": "2",
+          "y1": "2",
+          "x2": "241",
+          "y2": "13",
+          "font": "1",
+          "border": "0",
+          "value": "■ 부가가치세법 시행규칙 [별지 제23호서식]",
+          "exprs": [],
+          "left": "2.0",
+          "top": "2.0",
+          "width": "239.0",
+          "height": "11.0"
+        },
+        {
+          "id": "TEXT14",
+          "type": "TEXT",
+          "x1": "337",
+          "y1": "2",
+          "x2": "480",
+          "y2": "22",
+          "font": "1",
+          "border": "0",
+          "value": "홈택스(www.hometax.go.kr)에서도\n신청할 수 있습니다.",
+          "exprs": [],
+          "left": "337.0",
+          "top": "2.0",
+          "width": "143.0",
+          "height": "20.0"
+        },
+        {
+          "id": "USERCOLUMN106",
+          "type": "USERCOLUMN",
+          "x1": "134",
+          "y1": "47",
+          "x2": "346",
+          "y2": "58",
+          "font": "2",
+          "halign": "1",
+          "colname": ":[A]vatSttmnYy + '년 제 ' + :[M:QUDATE]GI_GBN + '기 ( ' + format('D',:[M:QUDATE]QU_START_DT,'mm월 dd일') + ' ~ ' + format('D',:[M:QUDATE]QU_END_DT,'mm월 dd일') + ' )'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":[A]vatSttmnYy + '년 제 ' + :[M:QUDATE]GI_GBN + '기 ( '\n+ format('D',:[M:QUDATE]QU_START_DT,'mm월 dd일') + ' ~ '\n+ format('D',:[M:QUDATE]QU_END_DT,'mm월 dd일') + ' )'"
+            }
+          ],
+          "left": "134.0",
+          "top": "47.0",
+          "width": "212.0",
+          "height": "11.0"
+        },
+        {
+          "id": "TEXT175",
+          "type": "TEXT",
+          "x1": "2",
+          "y1": "658",
+          "x2": "477",
+          "y2": "708",
+          "font": "1",
+          "border": "1",
+          "value": "1. 신용카드매출전표등 발행금액 현황(⑤~⑦): 부가가치세 과세 매출분, 면세 매출분 및 봉사료로 각각 구분하여 기입하\n  고, 과세 매출분란은 공급대가(부가가치세를 포함한다)를 기입합니다.\n2. 신용카드매출전표등 발행금액(⑤ 합계) 중 세금계산서(계산서) 발급명세(⑧·⑨): ⑧ 세금계산서란은 ⑤ 합계란의 과세\n  매출분 합계금액 중 세금계산서를 발급한 금액을 기입하고, ⑨ 계산서 발급금액란은 ⑤ 합게란의 면세 매출분 합계금액\n  중 계산서를 발급한 금액을 각각 기입합니다.",
+          "exprs": [],
+          "left": "2.0",
+          "top": "658.0",
+          "width": "475.0",
+          "height": "50.0"
+        },
+        {
+          "id": "TEXT176",
+          "type": "TEXT",
+          "x1": "2",
+          "y1": "636",
+          "x2": "477",
+          "y2": "658",
+          "bgcolor": "204.204.204",
+          "transparent": "false",
+          "font": "1",
+          "halign": "1",
+          "border": "2",
+          "value": "작 성 방 법",
+          "exprs": [],
+          "left": "2.0",
+          "top": "636.0",
+          "width": "475.0",
+          "height": "22.0"
+        },
+        {
+          "id": "TEXT177",
+          "type": "TEXT",
+          "x1": "290",
+          "y1": "716",
+          "x2": "473",
+          "y2": "727",
+          "font": "1",
+          "halign": "2",
+          "border": "0",
+          "value": "210mmX297mm[백상지 80g/㎡(재활용품)]",
+          "exprs": [],
+          "left": "290.0",
+          "top": "716.0",
+          "width": "183.0",
+          "height": "11.0"
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "GH1",
+      "title": "GROUP_A HEADER ",
+      "groupid": "GROUP_A",
+      "top": "0",
+      "height": "535",
+      "items": [
+        {
+          "id": "LINE1",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "60",
+          "x2": "477",
+          "y2": "60",
+          "bgcolor": "0.0.0",
+          "thickness": "2",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "60.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE3",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "27",
+          "x2": "477",
+          "y2": "27",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "27.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "TEXT17",
+          "type": "TEXT",
+          "x1": "6",
+          "y1": "40",
+          "x2": "234",
+          "y2": "57",
+          "font": "2",
+          "border": "0",
+          "value": "1. 제출자 인적사항",
+          "exprs": [],
+          "left": "6.0",
+          "top": "40.0",
+          "width": "228.0",
+          "height": "17.0"
+        },
+        {
+          "id": "LINE5",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "98",
+          "x2": "477",
+          "y2": "98",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "98.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "TEXT18",
+          "type": "TEXT",
+          "x1": "6",
+          "y1": "15",
+          "x2": "261",
+          "y2": "26",
+          "font": "1",
+          "border": "0",
+          "value": "※ 아래의 작성방법을 읽고 작성하시기 바랍니다.",
+          "exprs": [],
+          "left": "6.0",
+          "top": "15.0",
+          "width": "255.0",
+          "height": "11.0"
+        },
+        {
+          "id": "LINE10",
+          "type": "LINE",
+          "x1": "249",
+          "y1": "60",
+          "x2": "249",
+          "y2": "137",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "249.0",
+          "top": "60.0",
+          "width": "0.0",
+          "height": "77.0"
+        },
+        {
+          "id": "TEXT20",
+          "type": "TEXT",
+          "x1": "252",
+          "y1": "104",
+          "x2": "335",
+          "y2": "117",
+          "font": "3",
+          "border": "0",
+          "value": "④ 사업자등록번호",
+          "exprs": [],
+          "left": "252.0",
+          "top": "104.0",
+          "width": "83.0",
+          "height": "13.0"
+        },
+        {
+          "id": "LINE13",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "137",
+          "x2": "477",
+          "y2": "137",
+          "bgcolor": "0.0.0",
+          "thickness": "2",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "137.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "TEXT22",
+          "type": "TEXT",
+          "x1": "252",
+          "y1": "66",
+          "x2": "335",
+          "y2": "79",
+          "font": "3",
+          "border": "0",
+          "value": "② 성명(대표자)",
+          "exprs": [],
+          "left": "252.0",
+          "top": "66.0",
+          "width": "83.0",
+          "height": "13.0"
+        },
+        {
+          "id": "TEXT24",
+          "type": "TEXT",
+          "x1": "6",
+          "y1": "66",
+          "x2": "80",
+          "y2": "79",
+          "font": "3",
+          "border": "0",
+          "value": "① 상호(법인명)",
+          "exprs": [],
+          "left": "6.0",
+          "top": "66.0",
+          "width": "74.0",
+          "height": "13.0"
+        },
+        {
+          "id": "TEXT25",
+          "type": "TEXT",
+          "x1": "6",
+          "y1": "104",
+          "x2": "80",
+          "y2": "117",
+          "font": "3",
+          "border": "0",
+          "value": "③ 사업장소재지",
+          "exprs": [],
+          "left": "6.0",
+          "top": "104.0",
+          "width": "74.0",
+          "height": "13.0"
+        },
+        {
+          "id": "LINE18",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "174",
+          "x2": "477",
+          "y2": "174",
+          "bgcolor": "0.0.0",
+          "thickness": "2",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "174.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "TEXT27",
+          "type": "TEXT",
+          "x1": "8",
+          "y1": "154",
+          "x2": "236",
+          "y2": "171",
+          "font": "2",
+          "border": "0",
+          "value": "2. 신용카드매출전표등 발행금액 현황",
+          "exprs": [],
+          "left": "8.0",
+          "top": "154.0",
+          "width": "228.0",
+          "height": "17.0"
+        },
+        {
+          "id": "LINE19",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "210",
+          "x2": "477",
+          "y2": "210",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "210.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE20",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "245",
+          "x2": "477",
+          "y2": "245",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "245.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE21",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "281",
+          "x2": "477",
+          "y2": "281",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "281.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE25",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "317",
+          "x2": "477",
+          "y2": "317",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "317.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE28",
+          "type": "LINE",
+          "x1": "133",
+          "y1": "174",
+          "x2": "133",
+          "y2": "353",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "133.0",
+          "top": "174.0",
+          "width": "0.0",
+          "height": "179.0"
+        },
+        {
+          "id": "LINE32",
+          "type": "LINE",
+          "x1": "249",
+          "y1": "174",
+          "x2": "249",
+          "y2": "353",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "249.0",
+          "top": "174.0",
+          "width": "0.0",
+          "height": "179.0"
+        },
+        {
+          "id": "TEXT28",
+          "type": "TEXT",
+          "x1": "10",
+          "y1": "178",
+          "x2": "123",
+          "y2": "207",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "구  분",
+          "exprs": [],
+          "left": "10.0",
+          "top": "178.0",
+          "width": "113.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT29",
+          "type": "TEXT",
+          "x1": "10",
+          "y1": "213",
+          "x2": "123",
+          "y2": "242",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "합  계",
+          "exprs": [],
+          "left": "10.0",
+          "top": "213.0",
+          "width": "113.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT32",
+          "type": "TEXT",
+          "x1": "10",
+          "y1": "249",
+          "x2": "123",
+          "y2": "278",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "과세 매출분",
+          "exprs": [],
+          "left": "10.0",
+          "top": "249.0",
+          "width": "113.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT33",
+          "type": "TEXT",
+          "x1": "10",
+          "y1": "285",
+          "x2": "123",
+          "y2": "314",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "면세 매출분",
+          "exprs": [],
+          "left": "10.0",
+          "top": "285.0",
+          "width": "113.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT38",
+          "type": "TEXT",
+          "x1": "145",
+          "y1": "178",
+          "x2": "238",
+          "y2": "207",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "⑤ 합계",
+          "exprs": [],
+          "left": "145.0",
+          "top": "178.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT39",
+          "type": "TEXT",
+          "x1": "261",
+          "y1": "178",
+          "x2": "354",
+          "y2": "207",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "⑥ 신용·직불·\n기명식 선불카드",
+          "exprs": [],
+          "left": "261.0",
+          "top": "178.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT40",
+          "type": "TEXT",
+          "x1": "374",
+          "y1": "178",
+          "x2": "467",
+          "y2": "207",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "⑦ 현금영수증",
+          "exprs": [],
+          "left": "374.0",
+          "top": "178.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN109",
+          "type": "USERCOLUMN",
+          "x1": "80",
+          "y1": "80",
+          "x2": "217",
+          "y2": "93",
+          "font": "3",
+          "colname": ":BCNC_NM",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":BCNC_NM"
+            }
+          ],
+          "left": "80.0",
+          "top": "80.0",
+          "width": "137.0",
+          "height": "13.0"
+        },
+        {
+          "id": "USERCOLUMN110",
+          "type": "USERCOLUMN",
+          "x1": "335",
+          "y1": "79",
+          "x2": "472",
+          "y2": "93",
+          "font": "3",
+          "colname": ":BCNC_REPRS_SKLSTF_NM",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":BCNC_REPRS_SKLSTF_NM"
+            }
+          ],
+          "left": "335.0",
+          "top": "79.0",
+          "width": "137.0",
+          "height": "14.0"
+        },
+        {
+          "id": "USERCOLUMN111",
+          "type": "USERCOLUMN",
+          "x1": "80",
+          "y1": "104",
+          "x2": "243",
+          "y2": "131",
+          "font": "3",
+          "colname": ":ADDR",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":ADDR"
+            }
+          ],
+          "left": "80.0",
+          "top": "104.0",
+          "width": "163.0",
+          "height": "27.0"
+        },
+        {
+          "id": "USERCOLUMN112",
+          "type": "USERCOLUMN",
+          "x1": "335",
+          "y1": "117",
+          "x2": "472",
+          "y2": "130",
+          "font": "3",
+          "colname": ":BCNC_BRNO",
+          "format": "@@@-@@-@@@@@",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":BCNC_BRNO"
+            }
+          ],
+          "left": "335.0",
+          "top": "117.0",
+          "width": "137.0",
+          "height": "13.0"
+        },
+        {
+          "id": "TEXT168",
+          "type": "TEXT",
+          "x1": "7",
+          "y1": "394",
+          "x2": "130",
+          "y2": "423",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "⑧ 세금계산서 발급금액",
+          "exprs": [],
+          "left": "7.0",
+          "top": "394.0",
+          "width": "123.0",
+          "height": "29.0"
+        },
+        {
+          "id": "LINE148",
+          "type": "LINE",
+          "x1": "363",
+          "y1": "390",
+          "x2": "363",
+          "y2": "426",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "363.0",
+          "top": "390.0",
+          "width": "0.0",
+          "height": "36.0"
+        },
+        {
+          "id": "LINE150",
+          "type": "LINE",
+          "x1": "249",
+          "y1": "390",
+          "x2": "249",
+          "y2": "426",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "249.0",
+          "top": "390.0",
+          "width": "0.0",
+          "height": "36.0"
+        },
+        {
+          "id": "LINE152",
+          "type": "LINE",
+          "x1": "133",
+          "y1": "390",
+          "x2": "133",
+          "y2": "426",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "133.0",
+          "top": "390.0",
+          "width": "0.0",
+          "height": "36.0"
+        },
+        {
+          "id": "LINE153",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "426",
+          "x2": "477",
+          "y2": "426",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "426.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "TEXT169",
+          "type": "TEXT",
+          "x1": "8",
+          "y1": "370",
+          "x2": "469",
+          "y2": "387",
+          "font": "2",
+          "border": "0",
+          "value": "3. 신용카드매출전표등 발행금액(⑤ 합계) 중 세금계산서(계산서) 발급명세",
+          "exprs": [],
+          "left": "8.0",
+          "top": "370.0",
+          "width": "461.0",
+          "height": "17.0"
+        },
+        {
+          "id": "LINE154",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "390",
+          "x2": "477",
+          "y2": "390",
+          "bgcolor": "0.0.0",
+          "thickness": "2",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "390.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE155",
+          "type": "LINE",
+          "x1": "2",
+          "y1": "353",
+          "x2": "477",
+          "y2": "353",
+          "bgcolor": "0.0.0",
+          "thickness": "2",
+          "border": "0",
+          "exprs": [],
+          "left": "2.0",
+          "top": "353.0",
+          "width": "475.0",
+          "height": "0.0"
+        },
+        {
+          "id": "LINE157",
+          "type": "LINE",
+          "x1": "363",
+          "y1": "174",
+          "x2": "363",
+          "y2": "353",
+          "bgcolor": "0.0.0",
+          "border": "0",
+          "exprs": [],
+          "left": "363.0",
+          "top": "174.0",
+          "width": "0.0",
+          "height": "179.0"
+        },
+        {
+          "id": "TEXT170",
+          "type": "TEXT",
+          "x1": "10",
+          "y1": "321",
+          "x2": "123",
+          "y2": "350",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "봉사료",
+          "exprs": [],
+          "left": "10.0",
+          "top": "321.0",
+          "width": "113.0",
+          "height": "29.0"
+        },
+        {
+          "id": "TEXT171",
+          "type": "TEXT",
+          "x1": "251",
+          "y1": "394",
+          "x2": "361",
+          "y2": "423",
+          "font": "4",
+          "halign": "1",
+          "border": "0",
+          "value": "⑨ 계산서 발급금액",
+          "exprs": [],
+          "left": "251.0",
+          "top": "394.0",
+          "width": "110.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN113",
+          "type": "USERCOLUMN",
+          "x1": "145",
+          "y1": "213",
+          "x2": "238",
+          "y2": "242",
+          "font": "4",
+          "halign": "2",
+          "colname": ":A_ALL_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":A_ALL_SUM"
+            }
+          ],
+          "left": "145.0",
+          "top": "213.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN114",
+          "type": "USERCOLUMN",
+          "x1": "261",
+          "y1": "213",
+          "x2": "354",
+          "y2": "242",
+          "font": "4",
+          "halign": "2",
+          "colname": ":A_CARD_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":A_CARD_SUM"
+            }
+          ],
+          "left": "261.0",
+          "top": "213.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN115",
+          "type": "USERCOLUMN",
+          "x1": "374",
+          "y1": "213",
+          "x2": "467",
+          "y2": "242",
+          "font": "4",
+          "halign": "2",
+          "colname": ":A_CASH_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":A_CASH_SUM"
+            }
+          ],
+          "left": "374.0",
+          "top": "213.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN116",
+          "type": "USERCOLUMN",
+          "x1": "145",
+          "y1": "249",
+          "x2": "238",
+          "y2": "278",
+          "font": "4",
+          "halign": "2",
+          "colname": ":B_ALL_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":B_ALL_SUM"
+            }
+          ],
+          "left": "145.0",
+          "top": "249.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN117",
+          "type": "USERCOLUMN",
+          "x1": "261",
+          "y1": "249",
+          "x2": "354",
+          "y2": "278",
+          "font": "4",
+          "halign": "2",
+          "colname": ":B_CARD_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":B_CARD_SUM"
+            }
+          ],
+          "left": "261.0",
+          "top": "249.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN118",
+          "type": "USERCOLUMN",
+          "x1": "374",
+          "y1": "249",
+          "x2": "467",
+          "y2": "278",
+          "font": "4",
+          "halign": "2",
+          "colname": ":B_CASH_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":B_CASH_SUM"
+            }
+          ],
+          "left": "374.0",
+          "top": "249.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN119",
+          "type": "USERCOLUMN",
+          "x1": "145",
+          "y1": "285",
+          "x2": "238",
+          "y2": "314",
+          "font": "4",
+          "halign": "2",
+          "colname": ":C_ALL_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":C_ALL_SUM"
+            }
+          ],
+          "left": "145.0",
+          "top": "285.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN120",
+          "type": "USERCOLUMN",
+          "x1": "261",
+          "y1": "285",
+          "x2": "354",
+          "y2": "314",
+          "font": "4",
+          "halign": "2",
+          "colname": ":C_CARD_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":C_CARD_SUM"
+            }
+          ],
+          "left": "261.0",
+          "top": "285.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN121",
+          "type": "USERCOLUMN",
+          "x1": "374",
+          "y1": "285",
+          "x2": "467",
+          "y2": "314",
+          "font": "4",
+          "halign": "2",
+          "colname": ":C_CASH_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":C_CASH_SUM"
+            }
+          ],
+          "left": "374.0",
+          "top": "285.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN122",
+          "type": "USERCOLUMN",
+          "x1": "145",
+          "y1": "321",
+          "x2": "238",
+          "y2": "350",
+          "font": "4",
+          "halign": "2",
+          "colname": ":D_ALL_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":D_ALL_SUM"
+            }
+          ],
+          "left": "145.0",
+          "top": "321.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN123",
+          "type": "USERCOLUMN",
+          "x1": "261",
+          "y1": "321",
+          "x2": "354",
+          "y2": "350",
+          "font": "4",
+          "halign": "2",
+          "colname": ":D_CARD_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":D_CARD_SUM"
+            }
+          ],
+          "left": "261.0",
+          "top": "321.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN124",
+          "type": "USERCOLUMN",
+          "x1": "374",
+          "y1": "321",
+          "x2": "467",
+          "y2": "350",
+          "font": "4",
+          "halign": "2",
+          "colname": ":D_CASH_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":D_CASH_SUM"
+            }
+          ],
+          "left": "374.0",
+          "top": "321.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN125",
+          "type": "USERCOLUMN",
+          "x1": "145",
+          "y1": "394",
+          "x2": "238",
+          "y2": "423",
+          "font": "4",
+          "halign": "2",
+          "colname": ":E_TAXBILL_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":E_TAXBILL_SUM"
+            }
+          ],
+          "left": "145.0",
+          "top": "394.0",
+          "width": "93.0",
+          "height": "29.0"
+        },
+        {
+          "id": "USERCOLUMN126",
+          "type": "USERCOLUMN",
+          "x1": "374",
+          "y1": "394",
+          "x2": "467",
+          "y2": "423",
+          "font": "4",
+          "halign": "2",
+          "colname": ":E_BILL_SUM",
+          "coltype": "NUMBER",
+          "format": "#,###",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": ":E_BILL_SUM"
+            }
+          ],
+          "left": "374.0",
+          "top": "394.0",
+          "width": "93.0",
+          "height": "29.0"
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "535",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "535",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "GF1",
+      "title": "GROUP_A FOOTER ",
+      "groupid": "GROUP_A",
+      "top": "535",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "PT",
+      "title": "PRINT FOOTER",
+      "groupid": "",
+      "top": "727",
+      "height": "0",
+      "items": [],
+      "tables": []
+    }
+  ],
+  "components": [],
+  "general": {
+    "fontrevision": "true",
+    "fontrevisionfalseheight": "false",
+    "oscharset": "KSC5601",
+    "textseq": "177",
+    "lineseq": "160",
+    "columnseq": "72",
+    "usercolumnseq": "126",
+    "compseq": "3",
+    "metacolumnseq": "7"
+  }
+}

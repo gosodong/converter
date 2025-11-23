@@ -1,0 +1,1069 @@
+{
+  "report": {
+    "VERSION": "2.5",
+    "BuildNo": "2.502.1503.2001"
+  },
+  "page": {
+    "dwidth": "595.2755905511812",
+    "dheight": "841.8897637795277",
+    "dtopmargin": "28.34645669291339",
+    "dbottommargin": "28.34645669291339",
+    "dleftmargin": "28.34645669291339",
+    "drightmargin": "28.34645669291339"
+  },
+  "args": [
+    {
+      "name": "accnutYy",
+      "type": "String",
+      "value": "2019"
+    },
+    {
+      "name": "accnutSeCode",
+      "type": "String",
+      "value": "N1000001"
+    },
+    {
+      "name": "budgetSeCode",
+      "type": "String",
+      "value": "NFIB0019N00020"
+    },
+    {
+      "name": "budgetSeTme",
+      "type": "String",
+      "value": "2"
+    },
+    {
+      "name": "bdgmdTme",
+      "type": "String",
+      "value": "1"
+    },
+    {
+      "name": "sql",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "BOTTOM_ARG1",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "BOTTOM_ARG2",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "budgetPrntnNm",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "gvLogoImage",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "bdgdmStepCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "demandPrgstCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "demandMdatSeCode",
+      "type": "String",
+      "value": "MDAT"
+    },
+    {
+      "name": "elcapDcmntNo",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "bsnsList",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "bsnsPrdlstSeCode",
+      "type": "String",
+      "value": ""
+    },
+    {
+      "name": "campusSeCode",
+      "type": "String",
+      "value": ""
+    }
+  ],
+  "dbinfos": [
+    {
+      "id": "999pool2",
+      "vendor": "ORACLE",
+      "dbcharset": "KSC5601",
+      "datasource": "jdbc/999pool"
+    }
+  ],
+  "sqlinfos": [
+    {
+      "id": "SQL01",
+      "type": "db",
+      "dbid": "999pool2",
+      "textflag": "true",
+      "sql": "WITH \n NOW_ADV_TME AS (\n   SELECT SA.ACCNUT_YY,\n          SA.ACCNUT_SE_CODE,\n          SA.BUDGET_SE_CODE,\n          SA.BUDGET_SE_TME,\n          SA.LAST_BUDGET_SE_CODE   AS LAST_BUDGET_CODE, --최종예산구분\n          SA.LAST_BUDGET_SE_TME    AS LAST_BUDGET_TME,  --최종반영차수\n          CASE WHEN SB.BUDGET_SE_CODE = 'NFIB0019N00030'\n                AND SB.RVSSB_REFLCT_TME IS NULL THEN NVL(SC.MAX_RVSSB_REFLCT_TME, 0)\n               ELSE NVL(SB.RVSSB_REFLCT_TME, 1) - 1 \n           END                     AS ADV_TME, -- 추경반영 할 차수\n          NVL(SC.MAX_RVSSB_REFLCT_TME, 0) AS ADV_LAST_TME --추경최종차수 \n     FROM TB_FIBP301 SA, --예산차수관리\n          (SELECT ACCNUT_YY, ACCNUT_SE_CODE, BUDGET_SE_CODE, BUDGET_SE_TME, MAX(RVSSB_REFLCT_TME) AS RVSSB_REFLCT_TME\n             FROM TB_FIBP381 --세출확정\n            GROUP BY ACCNUT_YY, ACCNUT_SE_CODE, BUDGET_SE_CODE, BUDGET_SE_TME\n           ) SB, -- 추경반영 여부\n          (SELECT ACCNUT_YY, ACCNUT_SE_CODE, BUDGET_SE_CODE, MAX(RVSSB_REFLCT_TME) AS MAX_RVSSB_REFLCT_TME\n             FROM TB_FIBP381 --세출확정\n            GROUP BY ACCNUT_YY, ACCNUT_SE_CODE, BUDGET_SE_CODE\n           ) SC -- 추경반영 여부\n    WHERE 1 = 1\n      AND SA.ACCNUT_YY      = SB.ACCNUT_YY(+)\n      AND SA.ACCNUT_SE_CODE = SB.ACCNUT_SE_CODE(+)\n      AND SA.BUDGET_SE_CODE = SB.BUDGET_SE_CODE(+)\n      AND SA.BUDGET_SE_TME  = SB.BUDGET_SE_TME(+)   \n      AND SA.ACCNUT_YY      = SC.ACCNUT_YY(+)\n      AND SA.ACCNUT_SE_CODE = SC.ACCNUT_SE_CODE(+)\n      AND SA.BUDGET_SE_CODE = SC.BUDGET_SE_CODE(+)\n      AND SA.ACCNUT_YY      = :accnutYy\n      AND SA.ACCNUT_SE_CODE = :accnutSeCode\n    ORDER BY SA.ACCNUT_YY, SA.ACCNUT_SE_CODE, SA.BUDGET_SE_CODE, SA.BUDGET_SE_TME\n)\n, MIN_ADV_BUDGET_SE_TME AS (\nSELECT DISTINCT A.ACCNUT_YY, A.ACCNUT_SE_CODE, A.BUDGET_SE_CODE, A.BUDGET_SE_TME,\n       B.MIN_ADV_BUDGET_TME\n  FROM NOW_ADV_TME A,\n       (SELECT ACCNUT_YY, ACCNUT_SE_CODE, BUDGET_SE_CODE, ADV_TME, MIN(BUDGET_SE_TME) AS MIN_ADV_BUDGET_TME\n          FROM NOW_ADV_TME\n          GROUP BY ACCNUT_YY, ACCNUT_SE_CODE, BUDGET_SE_CODE, ADV_TME\n        ) B\n WHERE 1 = 1\n   AND A.ACCNUT_YY      = B.ACCNUT_YY\n   AND A.ACCNUT_SE_CODE = B.ACCNUT_SE_CODE\n   AND A.BUDGET_SE_CODE = B.BUDGET_SE_CODE\n   AND A.ADV_TME        = B.ADV_TME\n)\n\nSELECT B.ACNT_SE_NAME ,\n     B.ECHYB_OUTPT_CODE ,\n     B.ECHYB_NM ,\n     NVL(A.BDGMD_AMT, 0)          AS BDGMD_AMT,\n     NVL(A.BGNN_BDGMD_AMT, 0)     AS BGNN_BDGMD_AMT ,\n     DECODE(SUM(A.BDGMD_AMT) OVER(PARTITION BY 0), 0, 0, (SUM(A.BDGMD_AMT) OVER(PARTITION BY 0))) AS BDGMD_AMT_TOT ,\n     DECODE(SUM(A.BGNN_BDGMD_AMT) OVER(PARTITION BY 0), 0, 0, (SUM(A.BGNN_BDGMD_AMT) OVER(PARTITION BY 0))) AS BGNN_BDGMD_AMT_TOT\nFROM (----A\n      SELECT DD.ACCNUT_YY ,\n             DD.ACCNUT_SE_CODE ,\n             DD.ACNT_SE_NAME ,\n             DD.P_CODE ,\n             DD.P_NAME ,\n             SUM(DD.BDGMD_AMT)           AS BDGMD_AMT ,\n             SUM(DD.BGNN_BDGMD_AMT)      AS BGNN_BDGMD_AMT\n        FROM (--AA\n              --성립전예산\n              SELECT ACCNUT_YY ,\n                     ACCNUT_SE_CODE ,\n                     ACNT_SE_NAME ,\n                     P_CODE ,\n                     P_NAME ,\n                     SUM(BDGMD_AMT) AS BDGMD_AMT ,\n                     0              AS BGNN_BDGMD_AMT ,\n                     0              AS BDGMD_AMT_TOT ,\n                     0              AS BGNN_BDGMD_AMT_TOT\n                FROM (\n\t            SELECT A.ACCNUT_YY ,\n                             A.ACCNUT_SE_CODE ,\n                             ACNT_SE_NAME ,\n                             P_CODE ,\n                             P_NAME ,\n                             CMPDT_NO ,\n--\t\t\t     SUM(A.BFRFR_BDGCT_CODE), SUM(A.ADD_BDGCT_CODE), SUM(A.LAST_BDGCT_CODE), SUM(A.BGNN_BDGCT_CODE),\n--\t\t\t     SUM(A.BFRFR_BDGMD_AMT), SUM(A.ADD_BDGMD_AMT), SUM(A.LAST_BDGMD_AMT), SUM(A.BGNN_BDGMD_AMT),\n                             CASE WHEN SUM(A.BFRFR_BDGCT_CODE) IS NOT NULL THEN SUM(A.BFRFR_BDGMD_AMT)\n                                  WHEN SUM(A.LAST_BDGCT_CODE)  IS NOT NULL THEN SUM(A.LAST_BDGMD_AMT)\n                                  WHEN SUM(A.ADD_BDGCT_CODE)   IS NOT NULL THEN SUM(A.ADD_BDGMD_AMT)\n                                  WHEN SUM(A.BGNN_BDGCT_CODE)  IS NOT NULL THEN SUM(A.BGNN_BDGMD_AMT)\n                              END AS BDGMD_AMT\n                        FROM (---본예산\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     DECODE(SA.BDGDC_AMT, 0, 0, SA.BDGDC_AMT/1000) AS BGNN_BDGMD_AMT ,\n                                     0              AS ADD_BDGMD_AMT ,\n                                     0              AS LAST_BDGMD_AMT ,\n                                     0              AS BFRFR_BDGMD_AMT ,\n                                     SA.BDGCT_CODE  AS BGNN_BDGCT_CODE ,\n                                     ''             AS ADD_BDGCT_CODE ,\n                                     ''             AS LAST_BDGCT_CODE ,\n                                     ''             AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382 SA\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY      = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE = 'NFIB0019N00010'\n                                 AND SA.BDGCT_CODE     IS NOT NULL\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                               UNION ALL\n                              ---추경예산액\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     0              AS BGNN_BDGMD_AMT ,\n                                     DECODE(SA.BDGDC_AMT, 0, 0, SA.BDGDC_AMT/1000) AS ADD_BDGMD_AMT ,\n                                     0              AS LAST_BDGMD_AMT ,\n                                     0              AS BFRFR_BDGMD_AMT ,\n                                     ''             AS BGNN_BDGCT_CODE ,\n                                     SA.BDGCT_CODE  AS ADD_BDGCT_CODE ,\n                                     ''             AS LAST_BDGCT_CODE ,\n                                     ''             AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382    SA,\n                                     NOW_ADV_TME   SB\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY      = SB.ACCNUT_YY\n                                 AND SA.ACCNUT_SE_CODE = SB.ACCNUT_SE_CODE\n                                 AND SB.BUDGET_SE_CODE = :budgetSeCode\n                                 AND SB.BUDGET_SE_TME  = :budgetSeTme\n                                 AND SA.ACCNUT_YY      = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE = 'NFIB0019N00020'\n                                 AND SA.BDGCT_CODE     IS NOT NULL\n                                 AND ( SA.ACCNUT_YY ,\n                                       SA.ACCNUT_SE_CODE ,\n                                       SA.ACNT_SE_CODE ,\n                                       SA.BUDGET_SE_CODE ,\n                                       SA.BUDGET_SE_TME ,\n                                       SA.DEPT_CODE ,\n                                       SA.FNRSC_SE_CODE ,\n                                       SA.CMPDT_NO) IN (SELECT B.ACCNUT_YY ,\n                                                               B.ACCNUT_SE_CODE ,\n                                                               B.ACNT_SE_CODE ,\n                                                               B.BUDGET_SE_CODE ,\n                                                               MAX(B.BUDGET_SE_TME) BUDGET_SE_TME ,\n                                                               B.DEPT_CODE ,\n                                                               B.FNRSC_SE_CODE ,\n                                                               B.CMPDT_NO\n                                                          FROM TB_FIBP382 B\n                                                         WHERE 1 = 1\n                                                           AND B.ACCNUT_YY      = :accnutYy\n                                                           AND B.ACCNUT_SE_CODE = :accnutSeCode\n                                                           AND B.BUDGET_SE_CODE = 'NFIB0019N00020'\n                                                           AND B.BUDGET_SE_TME  <= SB.ADV_TME\n                                                         GROUP BY B.ACCNUT_YY ,\n                                                                  B.ACCNUT_SE_CODE ,\n                                                                  B.ACNT_SE_CODE ,\n                                                                  B.BUDGET_SE_CODE ,\n                                                                  B.DEPT_CODE ,\n                                                                  B.FNRSC_SE_CODE ,\n                                                                  B.CMPDT_NO )\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                               UNION ALL\n                              ---당회차요구금액\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     0             AS BGNN_BDGMD_AMT ,\n                                     0             AS ADD_BDGMD_AMT ,\n                                     0             AS LAST_BDGMD_AMT ,\n                                     DECODE( SA.BDGDC_AMT , 0, 0, SA.BDGDC_AMT/1000) AS BFRFR_BDGMD_AMT ,\n                                     ''            AS BGNN_BDGCT_CODE ,\n                                     ''            AS ADD_BDGCT_CODE ,\n                                     ''            AS LAST_BDGCT_CODE ,\n                                     SA.BDGCT_CODE AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382 SA\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY        = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE   = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE   = :budgetSeCode\n                                 AND SA.BUDGET_SE_TME    = :budgetSeTme\n                                 AND SA.BDGCT_CODE       IS NOT NULL\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                               UNION ALL\n                               ---최종예산(성립전)\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     0             AS BGNN_BDGMD_AMT ,\n                                     0             AS ADD_BDGMD_AMT ,\n                                     DECODE( SA.BDGDC_AMT , 0, 0, SA.BDGDC_AMT/1000)    AS LAST_BDGMD_AMT ,\n                                     0             AS BFRFR_BDGMD_AMT ,\n                                     ''            AS BGNN_BDGCT_CODE ,\n                                     ''            AS ADD_BDGCT_CODE ,\n                                     SA.BDGCT_CODE  AS LAST_BDGCT_CODE ,\n                                     ''            AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382 SA\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY      = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE  = :budgetSeCode\n                                 AND SA.BDGCT_CODE     IS NOT NULL\n                                 AND (SA.ACCNUT_YY ,\n                                      SA.ACCNUT_SE_CODE ,\n                                      SA.ACNT_SE_CODE ,\n                                      SA.BUDGET_SE_CODE ,\n                                      SA.BUDGET_SE_TME ,\n                                      SA.DEPT_CODE ,\n                                      SA.FNRSC_SE_CODE ,\n                                      SA.CMPDT_NO) IN (SELECT B.ACCNUT_YY ,\n                                                              B.ACCNUT_SE_CODE ,\n                                                              B.ACNT_SE_CODE ,\n                                                              B.BUDGET_SE_CODE ,\n                                                              MAX(B.BUDGET_SE_TME) BUDGET_SE_TME ,\n                                                              B.DEPT_CODE ,\n                                                              B.FNRSC_SE_CODE ,\n                                                              B.CMPDT_NO\n                                                         FROM TB_FIBP382 B\n                                                        WHERE 1 = 1\n                                                          AND B.ACCNUT_YY       = :accnutYy\n                                                          AND B.ACCNUT_SE_CODE  = :accnutSeCode\n                                                          AND B.BUDGET_SE_CODE  = :budgetSeCode\n                                                          AND B.BUDGET_SE_TME   < :budgetSeTme\n                                                          AND B.BUDGET_SE_TME   >= (SELECT MIN_ADV_BUDGET_TME\n                                                                                      FROM MIN_ADV_BUDGET_SE_TME\n                                                                                     WHERE ACCNUT_YY      = :accnutYy\n                                                                                       AND ACCNUT_SE_CODE = :accnutSeCode\n                                                                                       AND BUDGET_SE_CODE = :budgetSeCode\n                                                                                       AND BUDGET_SE_TME  = :budgetSeTme) --추경반영차수된 성립전은 제외\n                                                        GROUP BY B.ACCNUT_YY ,\n                                                              B.ACCNUT_SE_CODE ,\n                                                              B.ACNT_SE_CODE ,\n                                                              B.BUDGET_SE_CODE ,\n                                                              B.DEPT_CODE ,\n                                                              B.FNRSC_SE_CODE ,\n                                                              B.CMPDT_NO )\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                              ) A\n                         GROUP BY A.ACCNUT_YY ,\n                               A.ACCNUT_SE_CODE ,\n                               ACNT_SE_NAME ,\n                               P_CODE ,\n                               P_NAME ,\n                               A.CMPDT_NO\n                       )\n                GROUP BY ACCNUT_YY ,\n                      ACCNUT_SE_CODE ,\n                      ACNT_SE_NAME ,\n                      P_CODE ,\n                      P_NAME\n--             ) AA ,\n              UNION ALL\n--             (--BB\n\t     --기정액\n\t    SELECT ACCNUT_YY ,\n                     ACCNUT_SE_CODE ,\n                     ACNT_SE_NAME ,\n                     P_CODE ,\n                     P_NAME ,\n                     0              AS BDGMD_AMT ,\n                     SUM(BDGMD_AMT) AS BGNN_BDGMD_AMT ,\n                     0              AS BDGMD_AMT_TOT ,\n                     0              AS BGNN_BDGMD_AMT_TOT\n                FROM (SELECT A.ACCNUT_YY ,\n                             A.ACCNUT_SE_CODE ,\n                             ACNT_SE_NAME ,\n                             P_CODE ,\n                             P_NAME ,\n                             A.CMPDT_NO ,\n                             CASE WHEN SUM(A.LAST_BDGCT_CODE)  IS NOT NULL THEN SUM(A.LAST_BDGMD_AMT)\n                                  WHEN SUM(A.ADD_BDGCT_CODE)   IS NOT NULL THEN SUM(A.ADD_BDGMD_AMT)\n                                  WHEN SUM(A.BFRFR_BDGCT_CODE) IS NOT NULL THEN SUM(A.BFRFR_BDGMD_AMT)\n                                  WHEN SUM(A.BGNN_BDGCT_CODE)  IS NOT NULL THEN SUM(A.BGNN_BDGMD_AMT)\n                              END AS BDGMD_AMT\n                        FROM (---본예산\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.BDGCT_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     DECODE(SA.BDGDC_AMT, 0, 0, SA.BDGDC_AMT/1000) AS BGNN_BDGMD_AMT ,\n                                     0                                             AS ADD_BDGMD_AMT ,\n                                     0                                             AS LAST_BDGMD_AMT ,\n                                     0                                             AS BFRFR_BDGMD_AMT ,\n                                     SA.BDGCT_CODE  AS BGNN_BDGCT_CODE ,\n                                     ''             AS ADD_BDGCT_CODE,\n                                     ''             AS LAST_BDGCT_CODE,\n                                     ''             AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382 SA\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY      = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE = 'NFIB0019N00010'\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                                 AND SA.BDGCT_CODE IS NOT NULL\n                               UNION ALL\n                              --- 추경예산\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.BDGCT_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     0                                             AS BGNN_BDGMD_AMT ,\n                                     DECODE(SA.BDGDC_AMT, 0, 0, SA.BDGDC_AMT/1000) AS ADD_BDGMD_AMT ,\n                                     0                                             AS LAST_BDGMD_AMT ,\n                                     0                                             AS BFRFR_BDGMD_AMT ,\n                                     ''             AS BGNN_BDGCT_CODE ,\n                                     SA.BDGCT_CODE  AS ADD_BDGCT_CODE,\n                                     ''             AS LAST_BDGCT_CODE,\n                                     ''             AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382    SA,\n                                     NOW_ADV_TME   SB\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY      = SB.ACCNUT_YY\n                                 AND SA.ACCNUT_SE_CODE = SB.ACCNUT_SE_CODE\n                                 AND SB.BUDGET_SE_CODE = :budgetSeCode\n                                 AND SB.BUDGET_SE_TME  = :budgetSeTme\n                                 AND SA.ACCNUT_YY      = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE = 'NFIB0019N00020'\n                                 AND ( SA.ACCNUT_YY ,\n                                       SA.ACCNUT_SE_CODE ,\n                                       SA.ACNT_SE_CODE ,\n                                       SA.BUDGET_SE_CODE ,\n                                       SA.BUDGET_SE_TME ,\n                                       SA.DEPT_CODE ,\n                                       SA.FNRSC_SE_CODE ,\n                                       SA.CMPDT_NO) IN (SELECT B.ACCNUT_YY ,\n                                                               B.ACCNUT_SE_CODE ,\n                                                               B.ACNT_SE_CODE ,\n                                                               B.BUDGET_SE_CODE ,\n                                                               MAX(B.BUDGET_SE_TME) BUDGET_SE_TME ,\n                                                               B.DEPT_CODE ,\n                                                               B.FNRSC_SE_CODE ,\n                                                               B.CMPDT_NO\n                                                          FROM TB_FIBP382 B\n                                                         WHERE 1 = 1\n                                                           AND B.ACCNUT_YY      = :accnutYy\n                                                           AND B.ACCNUT_SE_CODE = :accnutSeCode\n                                                           AND B.BUDGET_SE_CODE = 'NFIB0019N00020'\n                                                           AND B.BUDGET_SE_TME  <= SB.ADV_TME\n                                                         GROUP BY B.ACCNUT_YY ,\n                                                                  B.ACCNUT_SE_CODE ,\n                                                                  B.ACNT_SE_CODE ,\n                                                                  B.BUDGET_SE_CODE ,\n                                                                  B.DEPT_CODE ,\n                                                                  B.FNRSC_SE_CODE ,\n                                                                  B.CMPDT_NO )\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                                 AND SA.BDGCT_CODE IS NOT NULL\n                               UNION ALL\n\t\t\t   ---당회차요구금액\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.BDGCT_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     0             AS BGNN_BDGMD_AMT ,\n                                     0             AS ADD_BDGMD_AMT,\n                                     0             AS LAST_BDGMD_AMT,\n                                     DECODE(SA.BDGDC_AMT , 0, 0, SA.BDGDC_AMT/1000) AS BFRFR_BDGMD_AMT ,\n                                     ''            AS BGNN_BDGCT_CODE ,\n                                     ''            AS ADD_BDGCT_CODE ,\n                                     ''            AS LAST_BDGCT_CODE ,\n                                     SA.BDGCT_CODE AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382 SA\n                               WHERE 1=1\n                                 AND SA.ACCNUT_YY        = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE   = :accnutSeCode\n                                 AND SA.BUDGET_SE_CODE   = :budgetSeCode\n                                 AND SA.BUDGET_SE_TME    = :budgetSeTme - 1\n                                 AND SA.BDGCT_CODE       IS NOT NULL\n                               UNION ALL\n                              ---최종예산(성립전)\n                              SELECT SA.ACCNUT_YY ,\n                                     SA.ACCNUT_SE_CODE ,\n                                     SA.ACNT_SE_CODE ,\n                                     SA.BDGCT_CODE ,\n                                     SA.CMPDT_NO ,\n                                     CASE WHEN SA.ACNT_SE_CODE = 'NFIB0002N00010' THEN '국가지원금'\n                                          WHEN SA.ACNT_SE_CODE = 'NFIB0002N00020' THEN '자체수입금'\n                                      END ACNT_SE_NAME ,\n                                     SA.DETAIL_BSNS_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'C') P_CODE ,\n                                     FIAC_ADM.FN_FIBS_BSNS_SEARCH(:accnutYy, SA.DETAIL_BSNS_CODE, 'S', 'N') P_NAME ,\n                                     0                                             AS BGNN_BDGMD_AMT ,\n                                     0                                             AS ADD_BDGMD_AMT ,\n                                     DECODE(SA.BDGDC_AMT, 0, 0, SA.BDGDC_AMT/1000) AS LAST_BDGMD_AMT ,\n                                     0                                             AS BFRFR_BDGMD_AMT ,\n                                     ''             AS BGNN_BDGCT_CODE ,\n                                     ''             AS ADD_BDGCT_CODE ,\n                                     SA.BDGCT_CODE  AS LAST_BDGCT_CODE ,\n                                     ''             AS BFRFR_BDGCT_CODE\n                                FROM TB_FIBP382 SA\n                               WHERE 1 = 1\n                                 AND SA.ACCNUT_YY        = :accnutYy\n                                 AND SA.ACCNUT_SE_CODE   = :accnutSeCode\n                                 AND SA.BDGCT_CODE       IS NOT NULL\n                                 AND (SA.ACCNUT_YY ,\n                                      SA.ACCNUT_SE_CODE ,\n                                      SA.ACNT_SE_CODE ,\n                                      SA.BUDGET_SE_CODE ,\n                                      SA.BUDGET_SE_TME ,\n                                      SA.DEPT_CODE ,\n                                      SA.FNRSC_SE_CODE ,\n                                      SA.CMPDT_NO) IN (SELECT B.ACCNUT_YY ,\n                                                              B.ACCNUT_SE_CODE ,\n                                                              B.ACNT_SE_CODE ,\n                                                              B.BUDGET_SE_CODE ,\n                                                              MAX(B.BUDGET_SE_TME) BUDGET_SE_TME ,\n                                                              B.DEPT_CODE ,\n                                                              B.FNRSC_SE_CODE ,\n                                                              B.CMPDT_NO\n                                                         FROM TB_FIBP382 B\n                                                        WHERE 1 = 1\n                                                          AND B.ACCNUT_YY       = :accnutYy\n                                                          AND B.ACCNUT_SE_CODE  = :accnutSeCode\n                                                          AND B.BUDGET_SE_CODE  = :budgetSeCode\n                                                          AND B.BUDGET_SE_TME   < :budgetSeTme\n                                                          and B.BUDGET_SE_TME   >= (SELECT MIN_ADV_BUDGET_TME\n                                                                                      FROM MIN_ADV_BUDGET_SE_TME\n                                                                                     WHERE ACCNUT_YY      = :accnutYy\n                                                                                       AND ACCNUT_SE_CODE = :accnutSeCode\n                                                                                       AND BUDGET_SE_CODE = :budgetSeCode\n                                                                                       AND BUDGET_SE_TME  = :budgetSeTme) --추경반영차수된 성립전은 제외\n                                                        GROUP BY B.ACCNUT_YY ,\n                                                              B.ACCNUT_SE_CODE ,\n                                                              B.ACNT_SE_CODE ,\n                                                              B.BUDGET_SE_CODE ,\n                                                              B.DEPT_CODE ,\n                                                              B.FNRSC_SE_CODE ,\n                                                              B.CMPDT_NO )\n                                  -- elcapDcmntNo2\n                                  -- bsnsList\n                                  -- campusSeCode\n                             ) A\n                        GROUP BY ACCNUT_YY ,\n                              ACCNUT_SE_CODE ,\n                              ACNT_SE_NAME ,\n                              P_CODE ,\n                              P_NAME ,\n                              CMPDT_NO\n                     )\n                GROUP BY ACCNUT_YY ,\n                      ACCNUT_SE_CODE ,\n                      ACNT_SE_NAME ,\n                      P_CODE ,\n                      P_NAME\n              ) DD\n        WHERE 1 = 1\n        GROUP BY DD.ACCNUT_YY ,\n              DD.ACCNUT_SE_CODE ,\n              DD.ACNT_SE_NAME ,\n              DD.P_CODE ,\n              DD.P_NAME\n     ) A ,\n     (SELECT ACCNUT_YY ,\n             ACCNUT_SE_CODE ,\n             ECHYB_OUTPT_CODE ,\n             ECHYB_NM ,\n             '국가지원금' ACNT_SE_NAME\n        FROM TB_FIBS101\n       WHERE 1 = 1\n         AND ACCNUT_YY      = :accnutYy\n         AND ACCNUT_SE_CODE = :accnutSeCode\n         AND ECHYB_SE_CODE  = 'NFIB0017N00010'\n       UNION\n      SELECT ACCNUT_YY ,\n             ACCNUT_SE_CODE ,\n             ECHYB_OUTPT_CODE ,\n             ECHYB_NM ,\n             '자체수입금' ACNT_SE_NAME\n        FROM TB_FIBS101\n       WHERE 1=1\n         AND ACCNUT_YY      = :accnutYy\n         AND ACCNUT_SE_CODE = :accnutSeCode\n         AND ECHYB_SE_CODE  = 'NFIB0017N00010'\n     ) B\nWHERE 1 = 1\n   AND A.ACCNUT_YY(+)      = B.ACCNUT_YY\n   AND A.ACCNUT_SE_CODE(+) = B.ACCNUT_SE_CODE\n   AND A.ACNT_SE_NAME(+)   = B.ACNT_SE_NAME\n   AND A.P_CODE(+)         = B.ECHYB_OUTPT_CODE\n ORDER BY B.ACNT_SE_NAME ,\n          B.ECHYB_OUTPT_CODE",
+      "columns": [
+        {
+          "index": "1",
+          "name": "ACNT_SE_NAME",
+          "type": "CHAR",
+          "comment": "ACNT_SE_NAME"
+        },
+        {
+          "index": "2",
+          "name": "ECHYB_OUTPT_CODE",
+          "type": "VARCHAR2",
+          "comment": "ECHYB_OUTPT_CODE"
+        },
+        {
+          "index": "3",
+          "name": "ECHYB_NM",
+          "type": "VARCHAR2",
+          "comment": "ECHYB_NM"
+        },
+        {
+          "index": "4",
+          "name": "BDGMD_AMT",
+          "type": "NUMBER",
+          "comment": "BDGMD_AMT"
+        },
+        {
+          "index": "5",
+          "name": "BGNN_BDGMD_AMT",
+          "type": "NUMBER",
+          "comment": "BGNN_BDGMD_AMT"
+        },
+        {
+          "index": "6",
+          "name": "BDGMD_AMT_TOT",
+          "type": "NUMBER",
+          "comment": "BDGMD_AMT_TOT"
+        },
+        {
+          "index": "7",
+          "name": "BGNN_BDGMD_AMT_TOT",
+          "type": "NUMBER",
+          "comment": "BGNN_BDGMD_AMT_TOT"
+        }
+      ]
+    }
+  ],
+  "fonts": [
+    {
+      "name": "HY견고딕",
+      "size": "30",
+      "style": "0"
+    },
+    {
+      "name": "돋움체",
+      "size": "8",
+      "style": "0"
+    },
+    {
+      "name": "돋움체",
+      "size": "10",
+      "style": "0"
+    },
+    {
+      "name": "HY견고딕",
+      "size": "9",
+      "style": "0"
+    },
+    {
+      "name": "HY견고딕",
+      "size": "16",
+      "style": "0"
+    },
+    {
+      "name": "굴림체",
+      "size": "10",
+      "style": "0"
+    },
+    {
+      "name": "돋움체",
+      "size": "9",
+      "style": "0"
+    },
+    {
+      "name": "돋움",
+      "size": "10",
+      "style": "0"
+    }
+  ],
+  "borders": [
+    {
+      "L": {
+        "id": "L",
+        "type": "0"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T",
+        "type": "0"
+      },
+      "R": {
+        "id": "R",
+        "type": "0"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B",
+        "type": "0"
+      }
+    },
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B"
+      }
+    },
+    {
+      "L": {
+        "id": "L"
+      },
+      "DD": {
+        "id": "DD"
+      },
+      "T": {
+        "id": "T",
+        "type": "0"
+      },
+      "R": {
+        "id": "R"
+      },
+      "DU": {
+        "id": "DU"
+      },
+      "B": {
+        "id": "B"
+      }
+    }
+  ],
+  "bands": [
+    {
+      "id": "PH",
+      "title": "PRINT HEADER",
+      "groupid": "",
+      "top": "0",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "MP",
+      "title": "MASTER PAGE",
+      "groupid": "",
+      "top": "0",
+      "height": "785",
+      "curediting": "2",
+      "items": [
+        {
+          "id": "USERCOLUMN13",
+          "type": "USERCOLUMN",
+          "x1": "0",
+          "y1": "140",
+          "x2": "538",
+          "y2": "277",
+          "font": "0",
+          "halign": "1",
+          "colname": "'계정별·정책사업별 세출예산 총괄표'",
+          "border": "0",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "'계정별·정책사업별 세출예산 총괄표'"
+            }
+          ],
+          "left": "0.0",
+          "top": "140.0",
+          "width": "538.0",
+          "height": "137.0"
+        },
+        {
+          "id": "USERCOLUMN14",
+          "type": "USERCOLUMN",
+          "x1": "0",
+          "y1": "0",
+          "x2": "538",
+          "y2": "85",
+          "font": "1",
+          "colname": "''",
+          "border": "1",
+          "exprs": [
+            {
+              "prop": "0",
+              "expr": "''"
+            }
+          ],
+          "left": "0.0",
+          "top": "0.0",
+          "width": "538.0",
+          "height": "85.0"
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "GH1",
+      "title": "GROUP_A HEADER ",
+      "groupid": "GROUP_A",
+      "top": "0",
+      "height": "115",
+      "iteration": "true",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP7",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "0",
+          "rwidth": "538",
+          "rheight": "115",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL37",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "113",
+              "y2": "28",
+              "halign": "1",
+              "colname": ":[A]gvLogoImage",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":[A]gvLogoImage"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "113.0",
+              "height": "28.0"
+            },
+            {
+              "id": "CELL38",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "28",
+              "x2": "51",
+              "y2": "68",
+              "font": "2",
+              "halign": "1",
+              "border": "1",
+              "exprs": [],
+              "left": "0.0",
+              "top": "28.0",
+              "width": "51.0",
+              "height": "40.0"
+            },
+            {
+              "id": "CELL39",
+              "type": "CELL",
+              "x1": "113",
+              "y1": "0",
+              "x2": "486",
+              "y2": "28",
+              "font": "3",
+              "halign": "1",
+              "border": "1",
+              "exprs": [],
+              "left": "113.0",
+              "top": "0.0",
+              "width": "373.0",
+              "height": "28.0"
+            },
+            {
+              "id": "CELL40",
+              "type": "CELL",
+              "x1": "51",
+              "y1": "28",
+              "x2": "486",
+              "y2": "68",
+              "font": "4",
+              "halign": "1",
+              "colname": "'계정별·정책사업별 세출예산 총괄표'",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'계정별·정책사업별 세출예산 총괄표'"
+                }
+              ],
+              "left": "51.0",
+              "top": "28.0",
+              "width": "435.0",
+              "height": "40.0"
+            },
+            {
+              "id": "CELL41",
+              "type": "CELL",
+              "x1": "486",
+              "y1": "0",
+              "x2": "538",
+              "y2": "28",
+              "font": "5",
+              "border": "1",
+              "exprs": [],
+              "left": "486.0",
+              "top": "0.0",
+              "width": "52.0",
+              "height": "28.0"
+            },
+            {
+              "id": "CELL42",
+              "type": "CELL",
+              "x1": "486",
+              "y1": "28",
+              "x2": "538",
+              "y2": "68",
+              "font": "5",
+              "border": "1",
+              "exprs": [],
+              "left": "486.0",
+              "top": "28.0",
+              "width": "52.0",
+              "height": "40.0"
+            },
+            {
+              "id": "CELL44",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "68",
+              "x2": "538",
+              "y2": "85",
+              "font": "6",
+              "halign": "1",
+              "border": "1",
+              "exprs": [],
+              "left": "0.0",
+              "top": "68.0",
+              "width": "538.0",
+              "height": "17.0"
+            },
+            {
+              "id": "CELL47",
+              "type": "CELL",
+              "x1": "269",
+              "y1": "85",
+              "x2": "538",
+              "y2": "115",
+              "font": "6",
+              "halign": "2",
+              "valign": "2",
+              "colname": "'(단위:천원, %)'",
+              "bottommargin": "5",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'(단위:천원, %)'"
+                }
+              ],
+              "left": "269.0",
+              "top": "85.0",
+              "width": "269.0",
+              "height": "30.0"
+            },
+            {
+              "id": "CELL49",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "85",
+              "x2": "134",
+              "y2": "115",
+              "font": "6",
+              "colname": "'회계연도 : ' + :[A]accnutYy + '년'",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'회계연도 : ' + :[A]accnutYy + '년'"
+                }
+              ],
+              "left": "0.0",
+              "top": "85.0",
+              "width": "134.0",
+              "height": "30.0"
+            },
+            {
+              "id": "CELL50",
+              "type": "CELL",
+              "x1": "134",
+              "y1": "85",
+              "x2": "269",
+              "y2": "115",
+              "font": "6",
+              "colname": "'예산구분 : ' + '성립전예산 ' + '제' + :[A]budgetSeTme + '차'",
+              "border": "1",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "'예산구분 : ' + '성립전예산 ' + '제' + :[A]budgetSeTme + '차'"
+                }
+              ],
+              "left": "134.0",
+              "top": "85.0",
+              "width": "135.0",
+              "height": "30.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GH2",
+      "title": "GROUP_B HEADER ",
+      "groupid": "GROUP_B",
+      "top": "115",
+      "height": "40",
+      "iteration": "true",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP3",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "115",
+          "rwidth": "538",
+          "rheight": "40",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL1",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "0",
+              "x2": "304",
+              "y2": "20",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "5",
+              "halign": "1",
+              "border": "0",
+              "value": "성립전예산",
+              "exprs": [],
+              "left": "187.0",
+              "top": "0.0",
+              "width": "117.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL2",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "0",
+              "x2": "421",
+              "y2": "20",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "5",
+              "halign": "1",
+              "border": "0",
+              "value": "기정 예산",
+              "exprs": [],
+              "left": "304.0",
+              "top": "0.0",
+              "width": "117.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL4",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "20",
+              "x2": "265",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "금액",
+              "exprs": [],
+              "left": "187.0",
+              "top": "20.0",
+              "width": "78.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL5",
+              "type": "CELL",
+              "x1": "265",
+              "y1": "20",
+              "x2": "304",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "구성비",
+              "exprs": [],
+              "left": "265.0",
+              "top": "20.0",
+              "width": "39.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL6",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "20",
+              "x2": "382",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "금액",
+              "exprs": [],
+              "left": "304.0",
+              "top": "20.0",
+              "width": "78.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL7",
+              "type": "CELL",
+              "x1": "382",
+              "y1": "20",
+              "x2": "421",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "구성비",
+              "exprs": [],
+              "left": "382.0",
+              "top": "20.0",
+              "width": "39.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL8",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "56",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "계정",
+              "exprs": [],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "56.0",
+              "height": "40.0"
+            },
+            {
+              "id": "CELL51",
+              "type": "CELL",
+              "x1": "421",
+              "y1": "0",
+              "x2": "538",
+              "y2": "20",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "증감 내역",
+              "exprs": [],
+              "left": "421.0",
+              "top": "0.0",
+              "width": "117.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL53",
+              "type": "CELL",
+              "x1": "421",
+              "y1": "20",
+              "x2": "499",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "증감액",
+              "exprs": [],
+              "left": "421.0",
+              "top": "20.0",
+              "width": "78.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL54",
+              "type": "CELL",
+              "x1": "499",
+              "y1": "20",
+              "x2": "538",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "증감율",
+              "exprs": [],
+              "left": "499.0",
+              "top": "20.0",
+              "width": "39.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL55",
+              "type": "CELL",
+              "x1": "56",
+              "y1": "0",
+              "x2": "187",
+              "y2": "40",
+              "bgcolor": "231.231.231",
+              "transparent": "false",
+              "font": "2",
+              "halign": "1",
+              "border": "0",
+              "value": "정책사업",
+              "exprs": [],
+              "left": "56.0",
+              "top": "0.0",
+              "width": "131.0",
+              "height": "40.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DH",
+      "title": "DATA HEADER",
+      "groupid": "",
+      "top": "155",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "DA",
+      "title": "DATA AREA",
+      "groupid": "",
+      "top": "155",
+      "height": "20",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP5",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "155",
+          "rwidth": "538",
+          "rheight": "20",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL20",
+              "type": "CELL",
+              "x1": "187",
+              "y1": "0",
+              "x2": "265",
+              "y2": "20",
+              "font": "5",
+              "halign": "2",
+              "colname": ":BDGMD_AMT",
+              "format": "#,##0",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":BDGMD_AMT"
+                }
+              ],
+              "left": "187.0",
+              "top": "0.0",
+              "width": "78.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL21",
+              "type": "CELL",
+              "x1": "265",
+              "y1": "0",
+              "x2": "304",
+              "y2": "20",
+              "font": "2",
+              "halign": "2",
+              "colname": "100 * (:BDGMD_AMT / :BDGMD_AMT_TOT)",
+              "format": "#,##0.0",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "100 * (:BDGMD_AMT / :BDGMD_AMT_TOT)"
+                }
+              ],
+              "left": "265.0",
+              "top": "0.0",
+              "width": "39.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL22",
+              "type": "CELL",
+              "x1": "304",
+              "y1": "0",
+              "x2": "382",
+              "y2": "20",
+              "font": "2",
+              "halign": "2",
+              "colname": ":BGNN_BDGMD_AMT",
+              "format": "#,##0",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":BGNN_BDGMD_AMT"
+                }
+              ],
+              "left": "304.0",
+              "top": "0.0",
+              "width": "78.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL23",
+              "type": "CELL",
+              "x1": "382",
+              "y1": "0",
+              "x2": "421",
+              "y2": "20",
+              "font": "2",
+              "halign": "2",
+              "colname": "100 * (:BGNN_BDGMD_AMT / :BGNN_BDGMD_AMT_TOT )",
+              "format": "#,##0.0",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "100 * (:BGNN_BDGMD_AMT / :BGNN_BDGMD_AMT_TOT )"
+                }
+              ],
+              "left": "382.0",
+              "top": "0.0",
+              "width": "39.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL24",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "56",
+              "y2": "20",
+              "font": "5",
+              "colname": ":ACNT_SE_NAME",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":ACNT_SE_NAME"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "56.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL36",
+              "type": "CELL",
+              "x1": "56",
+              "y1": "0",
+              "x2": "187",
+              "y2": "20",
+              "font": "2",
+              "autosize": "true",
+              "colname": ":ECHYB_NM",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": ":ECHYB_NM"
+                }
+              ],
+              "left": "56.0",
+              "top": "0.0",
+              "width": "131.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL56",
+              "type": "CELL",
+              "x1": "421",
+              "y1": "0",
+              "x2": "499",
+              "y2": "20",
+              "font": "2",
+              "halign": "2",
+              "colname": "if(:BDGMD_AMT - :BGNN_BDGMD_AMT < 0,replace(format('N',ltrim(:BDGMD_AMT - :BGNN_BDGMD_AMT),'#,##0'), '-', '△'),format('N',:BDGMD_AMT - :BGNN_BDGMD_AMT,'#,##0'))",
+              "format": "#,##0",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "if(:BDGMD_AMT - :BGNN_BDGMD_AMT < 0,replace(format('N',ltrim(:BDGMD_AMT - :BGNN_BDGMD_AMT),'#,##0'), '-', '△'),format('N',:BDGMD_AMT - :BGNN_BDGMD_AMT,'#,##0'))"
+                }
+              ],
+              "left": "421.0",
+              "top": "0.0",
+              "width": "78.0",
+              "height": "20.0"
+            },
+            {
+              "id": "CELL57",
+              "type": "CELL",
+              "x1": "499",
+              "y1": "0",
+              "x2": "538",
+              "y2": "20",
+              "font": "2",
+              "halign": "2",
+              "colname": "if(( ( (:BDGMD_AMT - :BGNN_BDGMD_AMT) / if(:BGNN_BDGMD_AMT = 0, :BDGMD_AMT, :BGNN_BDGMD_AMT ) ) * 100 ) < 0,    replace(    format('N',ltrim(( ( (:BDGMD_AMT - :BGNN_BDGMD_AMT) / if(:BGNN_BDGMD_AMT = 0, :BDGMD_AMT, :BGNN_BDGMD_AMT ) ) * 100 )),'#,##0.0'), '-', '△'),       format('N',(    ( ( (:BDGMD_AMT - :BGNN_BDGMD_AMT) / if(:BGNN_BDGMD_AMT = 0, :BDGMD_AMT, :BGNN_BDGMD_AMT ) ) * 100 )),'#,##0.0') )",
+              "format": "#,##0.0",
+              "border": "0",
+              "exprs": [
+                {
+                  "prop": "0",
+                  "expr": "if((\n( (:BDGMD_AMT - :BGNN_BDGMD_AMT) / if(:BGNN_BDGMD_AMT = 0, :BDGMD_AMT, :BGNN_BDGMD_AMT ) ) * 100\n) < 0,\n   replace(\n   format('N',ltrim((\n( (:BDGMD_AMT - :BGNN_BDGMD_AMT) / if(:BGNN_BDGMD_AMT = 0, :BDGMD_AMT, :BGNN_BDGMD_AMT ) ) * 100\n)),'#,##0.0'), '-', '△'),   \n   format('N',(\n   (\n( (:BDGMD_AMT - :BGNN_BDGMD_AMT) / if(:BGNN_BDGMD_AMT = 0, :BDGMD_AMT, :BGNN_BDGMD_AMT ) ) * 100\n)),'#,##0.0')\n)"
+                }
+              ],
+              "left": "499.0",
+              "top": "0.0",
+              "width": "39.0",
+              "height": "20.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GF2",
+      "title": "GROUP_B FOOTER ",
+      "groupid": "GROUP_B",
+      "top": "175",
+      "height": "6",
+      "iteration": "true",
+      "items": [],
+      "tables": [
+        {
+          "type": "TABLE",
+          "id": "COMP8",
+          "sqlid": "",
+          "rx": "0",
+          "ry": "175",
+          "rwidth": "538",
+          "rheight": "6",
+          "ly": "0",
+          "bandsizecontrol": "false",
+          "skiprow": "false",
+          "cells": [
+            {
+              "id": "CELL48",
+              "type": "CELL",
+              "x1": "0",
+              "y1": "0",
+              "x2": "538",
+              "y2": "6",
+              "font": "7",
+              "border": "2",
+              "exprs": [
+                {
+                  "prop": "3",
+                  "expr": "1"
+                }
+              ],
+              "left": "0.0",
+              "top": "0.0",
+              "width": "538.0",
+              "height": "6.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "GF1",
+      "title": "GROUP_A FOOTER ",
+      "groupid": "GROUP_A",
+      "top": "181",
+      "height": "0",
+      "items": [],
+      "tables": []
+    },
+    {
+      "id": "PT",
+      "title": "PRINT FOOTER",
+      "groupid": "",
+      "top": "785",
+      "height": "0",
+      "items": [],
+      "tables": []
+    }
+  ],
+  "components": [],
+  "general": {
+    "fontrevision": "true",
+    "fontrevisionfalseheight": "false",
+    "oscharset": "KSC5601",
+    "cellseq": "57",
+    "lineseq": "1",
+    "usercolumnseq": "14",
+    "compseq": "8"
+  }
+}
